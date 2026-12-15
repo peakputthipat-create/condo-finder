@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sukhumvit Condo Finder</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-1-wash: rgba(37,125,224,0.10);
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  --delta-good: #006c10; --delta-bad: #c43030;
+  --hover: rgba(11,11,11,0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-1-wash: rgba(51,140,237,0.12);
+    --delta-good: #53c556; --delta-bad: #eb6263;
+    --hover: rgba(255,255,255,0.05);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: inherit; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
+header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+header h1 { font-size: 20px; font-weight: 600; margin: 0; }
+header .sub { color: var(--text-secondary); font-size: 13px; }
+header .spacer { flex: 1; }
+button, select {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+}
+button:hover, select:hover { background: var(--hover); }
+button:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--series-1); outline-offset: 2px;
+}
+.bell { position: relative; padding: 6px 12px; }
+.bell .badge {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 10px; background: var(--critical); color: #fff; font-size: 12px; font-weight: 600;
+  display: none; align-items: center; justify-content: center;
+}
+.bell .badge.on { display: inline-flex; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+.filters label { color: var(--text-secondary); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+}
+.card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.card .card-sub { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+.card-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.card-head > div { flex: 1; }
+.card-head button { font-size: 12px; padding: 3px 8px; }
+.tiles { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 28px; font-weight: 600; margin-top: 4px; }
+.tile.hero .value { font-size: 52px; line-height: 1.1; }
+.tile .delta { font-size: 12px; margin-top: 4px; color: var(--text-secondary); }
+.delta.up-bad { color: var(--delta-bad); } .delta.down-good { color: var(--delta-good); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .val { fill: var(--text-primary); }
+.empty { color: var(--text-secondary); padding: 32px 0; text-align: center; }
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 20; display: none;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 8px 10px; font-size: 12px; min-width: 140px;
+}
+.tooltip .t-val { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.tooltip .t-lab { color: var(--text-secondary); }
+.tooltip .key { display: inline-block; width: 12px; height: 2px; background: var(--series-1); vertical-align: middle; margin-right: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:hover { background: var(--hover); }
+.muted { color: var(--text-secondary); font-size: 12px; }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.kind-tag { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--text-secondary); margin-left: 6px; white-space: nowrap; }
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+.feed li:last-child { border-bottom: 0; }
+.feed .ico { width: 22px; text-align: center; flex: none; }
+.feed .body { flex: 1; min-width: 0; }
+.feed .when { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.scroll { max-height: 420px; overflow: auto; }
+.drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.25); display: none; z-index: 30; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 31;
+  background: var(--surface-1); border-left: 1px solid var(--border); padding: 16px;
+  transform: translateX(100%); transition: transform .2s ease; display: flex; flex-direction: column;
+}
+.drawer.open { transform: none; } .drawer-bg.open { display: block; }
+.drawer-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.drawer-head h2 { flex: 1; font-size: 16px; margin: 0; }
+.drawer .actions { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.drawer .actions button { font-size: 12px; }
+.drawer .list { overflow: auto; flex: 1; }
+.notif { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.notif.unread { box-shadow: inset 3px 0 0 var(--series-1); padding-left: 10px; }
+.notif .row1 { display: flex; gap: 8px; align-items: baseline; }
+.notif .row1 strong { flex: 1; }
+.toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 40; max-width: 360px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18); padding: 12px 14px; display: none; cursor: pointer;
+}
+.loading .card { opacity: .55; transition: opacity .2s; }
+.watch-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.watch-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-secondary); }
+.watch-form input { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.watch-form input[name=name] { width: 220px; } .watch-form input.small { width: 130px; }
+.watch-form .msg { flex-basis: 100%; font-size: 12px; min-height: 1em; }
+.watch-form .msg.err { color: var(--delta-bad); } .watch-form .msg.ok { color: var(--delta-good); }
+#watchTable table { min-width: 680px; }
+.lock-screen { position: fixed; inset: 0; z-index: 50; background: var(--page); display: none; align-items: center; justify-content: center; padding: 24px; }
+.viz-root.locked .lock-screen { display: flex; } .viz-root.locked .wrap { display: none; }
+.lock-box { width: min(380px, 100%); }
+.lock-box h1 { font-size: 20px; margin: 0 0 4px; } .lock-box p { margin: 0 0 16px; color: var(--text-secondary); }
+.lock-box input[type=password] { width: 100%; font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.lock-box .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lock-box label { font-size: 13px; color: var(--text-secondary); display: flex; gap: 6px; align-items: center; }
+.lock-box button { background: var(--series-1); color: #fff; border-color: transparent; padding: 8px 16px; }
+.lock-box .err { color: var(--delta-bad); font-size: 13px; min-height: 1.2em; margin-top: 10px; }
+button.link { border: 0; background: none; padding: 0 4px; color: var(--text-secondary); font-size: 12px; }
+button.link:hover { color: var(--delta-bad); background: none; }
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="viz-root" id="root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sukhumvit Condo Finder</h1>
+      <div class="sub" id="updated">Loading…</div>
+      <div class="sub" id="lineNote" hidden>LINE not connected yet. Deals appear under 🔔 Alerts. To connect: <code>main.py setup-line</code></div>
+    </div>
+    <div class="spacer"></div>
+    <button id="lockBtn" hidden aria-label="Lock this dashboard">🔒 Lock</button>
+    <button class="bell" id="bellBtn" aria-label="Notifications">🔔 Alerts<span class="badge" id="badge"></span></button>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label>Period
+      <select id="fDays">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="0">All time</option>
+      </select>
+    </label>
+    <label>Station
+      <select id="fBts"><option value="">All Sukhumvit</option></select>
+    </label>
+    <label>Type
+      <select id="fKind">
+        <option value="">All types</option>
+        <option value="listing">Listings</option>
+        <option value="auction">LED auctions</option>
+        <option value="npa">Bank NPA</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="tiles">
+    <div class="card tile hero"><div class="label" id="heroLabel">Deals below market</div><div class="value" id="tDeals">–</div><div class="delta" id="tDealsSub"></div></div>
+    <div class="card tile"><div class="label">Median asking price per sqm, new listings</div><div class="value" id="tPpsqm">–</div><div class="delta" id="tPpsqmDelta"></div></div>
+    <div class="card tile"><div class="label">Listings tracked</div><div class="value" id="tListings">–</div><div class="delta">seen in this period</div></div>
+    <div class="card tile"><div class="label">Price drops</div><div class="value" id="tDrops">–</div><div class="delta">in this period</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px" id="watchCard">
+    <div class="card-head"><div><h2>Watchlist</h2><div class="card-sub" id="watchSub">Buildings and areas you follow. Price drops and better deals here go straight to LINE.</div></div></div>
+    <div class="scroll" id="watchTable"></div>
+    <form class="watch-form" id="watchForm" autocomplete="off">
+      <label>Building or area (Thai or English)<input name="name" required maxlength="100" placeholder="Life Asoke / ไลฟ์ อโศก"></label>
+      <label>Type<select name="kind"><option value="building">Building</option><option value="area">Area / BTS</option></select></label>
+      <label>Max price (THB, optional)<input name="max_price" class="small" inputmode="numeric" placeholder="e.g. 5,000,000"></label>
+      <label>Alert at ฿/sqm (optional)<input name="target" class="small" inputmode="numeric" placeholder="e.g. 130,000"></label>
+      <button type="submit">Add to watchlist</button>
+      <div class="msg" id="watchMsg" role="status"></div>
+    </form>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><div><h2>Median price per sqm by BTS station</h2><div class="card-sub">Normal listings only (auctions and NPA excluded), THB per sqm</div></div>
+        <button data-toggle="bts">Table</button></div>
+      <div class="chart" id="btsChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Asking price per sqm over time</h2><div class="card-sub">Weekly median of newly seen listings, THB per sqm</div></div>
+        <button data-toggle="trend">Table</button></div>
+      <div class="chart" id="trendChart"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><div><h2>Current deals</h2><div class="card-sub" id="dealsSub">Units priced below estimated market value</div></div></div>
+    <div class="scroll" id="dealsTable"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h2>Latest updates</h2><div class="card-sub">New listings, price drops, alerts and 👀 watchlist changes</div></div></div>
+    <div class="scroll"><ul class="feed" id="feed"></ul></div>
+  </div>
+</div>
+
+<div class="lock-screen" id="lockScreen">
+  <form class="card lock-box" id="lockForm" autocomplete="on">
+    <h1>🔒 Sukhumvit Condo Finder</h1>
+    <p>This dashboard is private. Enter the password to view it.</p>
+    <input type="text" name="username" value="condo-finder" autocomplete="username" hidden>
+    <input type="password" id="lockPw" autocomplete="current-password" placeholder="Password" required aria-label="Password">
+    <div class="row">
+      <label><input type="checkbox" id="lockRemember"> Remember on this device</label>
+      <button type="submit" id="lockGo">Unlock</button>
+    </div>
+    <div class="err" id="lockErr" role="alert"></div>
+  </form>
+</div>
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-label="Notifications" aria-hidden="true">
+  <div class="drawer-head"><h2>Notifications</h2><button id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="actions">
+    <button id="markRead">Mark all as read</button>
+    <button id="desktopBtn">Enable desktop notifications</button>
+  </div>
+  <div class="muted" id="desktopNote" style="margin-bottom:8px"></div>
+  <div class="list" id="notifList"></div>
+</aside>
+<div class="tooltip" id="tip" role="status"></div>
+<div class="toast" id="toast" role="alert"></div>
+</div>
+
+<script>
+"use strict";
+const STATIC_MODE = true;  // set to true in the online (GitHub Pages) copy
+const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem("cdf-read") || "[]")); } catch { return new Set(); } };
+const $ = (id) => document.getElementById(id);
+const state = { days: "30", bts: "", kind: "", view: { bts: "chart", trend: "chart" }, data: null };
+const KIND = { listing: "", auction: "LED auction", npa: "Bank NPA" };
+const VERDICT = {
+  strong_deal: { label: "Strong deal", color: "var(--good)", icon: "🔥" },
+  worth_checking: { label: "Worth checking", color: "var(--warning)", icon: "🔎" },
+  null: { label: "Not reviewed", color: "var(--axis)", icon: "📌" },
+};
+
+// ── helpers ────────────────────────────────────────────────────────────────
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "style") n.style.cssText = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs = {}) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+const thb = (n) => n == null ? "–" : "฿" + Math.round(n).toLocaleString("en-US");
+function compact(n) {
+  if (n == null) return "–";
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M";
+  if (n >= 1e3) return Math.round(n / 1e3) + "K";
+  return String(Math.round(n));
+}
+const pct = (x) => Math.round(x * 100) + "%";
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  if (s < 86400 * 30) return Math.round(s / 86400) + " d ago";
+  return new Date(iso).toLocaleDateString();
+}
+function niceTicks(lo, hi, count = 4) {
+  const step0 = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const ticks = [];
+  const end = Math.ceil(hi / step) * step;   // always cover the largest value
+  for (let v = Math.floor(lo / step) * step; v <= end + 1e-9; v += step) ticks.push(v);
+  return ticks;
+}
+function link(url, text) {
+  const u = safeUrl(url);
+  return u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, text) : el("span", {}, text);
+}
+function statusBadge(verdict) {
+  const v = VERDICT[verdict] || VERDICT.null;
+  return el("span", { class: "status" }, el("span", { class: "dot", style: `background:${v.color}` }), v.label);
+}
+
+// ── tooltip ────────────────────────────────────────────────────────────────
+const tip = $("tip");
+function showTip(evt, value, label, sub) {
+  tip.replaceChildren(
+    el("div", { class: "t-val" }, el("span", { class: "key" }), value),
+    el("div", { class: "t-lab" }, label),
+    sub ? el("div", { class: "t-lab" }, sub) : null);
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = evt.clientX + 14, y = evt.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function showTipAt(node, ...a) {
+  const b = node.getBoundingClientRect();
+  showTip({ clientX: b.right, clientY: b.top }, ...a);
+}
+const hideTip = () => (tip.style.display = "none");
+
+// ── charts ─────────────────────────────────────────────────────────────────
+function table(headers, rows) {
+  return el("table", {},
+    el("thead", {}, el("tr", {}, ...headers.map(([h, num]) => el("th", { class: num ? "num" : "" }, h)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { class: headers[i][1] ? "num" : "" }, c))))));
+}
+
+function barChart(host, rows) {
+  host.replaceChildren();
+  if (!rows.length) return host.append(el("div", { class: "empty" }, "Not enough listings yet. Each station needs at least 2."));
+  if (state.view.bts === "table")
+    return host.append(table([["Station"], ["Median ฿/sqm", 1], ["Listings", 1]],
+      rows.map((r) => [r.bts, thb(r.median_ppsqm), r.n])));
+  const W = host.clientWidth || 500, labelW = 104, valueW = 48, rowH = 30, bar = 18, axisH = 22;
+  const H = rows.length * rowH + axisH;
+  const max = Math.max(...rows.map((r) => r.median_ppsqm));
+  const ticks = niceTicks(0, max, 4);
+  const x = (v) => labelW + (v / ticks[ticks.length - 1]) * (W - labelW - valueW);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
+    "aria-label": "Median price per square metre by BTS station" });
+  for (const t of ticks) {
+    svg.append(sv("line", { x1: x(t), x2: x(t), y1: 0, y2: H - axisH, stroke: t ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
+    const tx = sv("text", { x: x(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = compact(t); svg.append(tx);
+  }
+  rows.forEach((r, i) => {
+    const y = i * rowH + (rowH - bar) / 2, x0 = x(0), x1 = Math.max(x(r.median_ppsqm), x0 + 4), rad = 4;
+    const g = sv("g", { tabindex: 0, role: "listitem", "aria-label": `${r.bts}: ${thb(r.median_ppsqm)} per sqm, ${r.n} listings` });
+    const lab = sv("text", { x: labelW - 8, y: y + bar / 2 + 4, "text-anchor": "end" }); lab.textContent = r.bts;
+    const path = sv("path", { fill: "var(--series-1)",
+      d: `M${x0},${y} H${x1 - rad} Q${x1},${y} ${x1},${y + rad} V${y + bar - rad} Q${x1},${y + bar} ${x1 - rad},${y + bar} H${x0} Z` });
+    const val = sv("text", { x: x1 + 6, y: y + bar / 2 + 4, class: "val" }); val.textContent = compact(r.median_ppsqm);
+    const hit = sv("rect", { x: 0, y: i * rowH, width: W, height: rowH, fill: "transparent" });
+    const on = (e) => { path.setAttribute("opacity", 0.8); (e.clientX ? showTip(e, ...t()) : showTipAt(path, ...t())); };
+    const t = () => [thb(r.median_ppsqm) + " / sqm", r.bts, `${r.n} listings`];
+    const off = () => { path.removeAttribute("opacity"); hideTip(); };
+    g.addEventListener("pointermove", on); g.addEventListener("pointerleave", off);
+    g.addEventListener("focus", on); g.addEventListener("blur", off);
+    g.append(hit, lab, path, val); svg.append(g);
+  });
+  host.append(svg);
+}
+
+function lineChart(host, rows) {
+  host.replaceChildren();
+  if (!rows.length) return host.append(el("div", { class: "empty" }, "No new listings in this period yet."));
+  if (state.view.trend === "table")
+    return host.append(table([["Week of"], ["Median ฿/sqm", 1], ["New listings", 1]],
+      rows.map((r) => [r.week, thb(r.median_ppsqm), r.n])));
+  const W = host.clientWidth || 500, H = 240, padL = 44, padR = 56, padT = 12, axisH = 24;
+  const vals = rows.map((r) => r.median_ppsqm);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = Math.max(hi - lo, hi * 0.1); lo = Math.max(0, lo - span * 0.3); hi = hi + span * 0.3;
+  const ticks = niceTicks(lo, hi, 4); lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const x = (i) => rows.length === 1 ? (padL + W - padR) / 2 : padL + (i / (rows.length - 1)) * (W - padL - padR);
+  const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - axisH);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
+    "aria-label": "Weekly median asking price per square metre" });
+  for (const t of ticks) {
+    svg.append(sv("line", { x1: padL, x2: W - padR, y1: y(t), y2: y(t), stroke: t === lo ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    const tx = sv("text", { x: padL - 6, y: y(t) + 4, "text-anchor": "end" }); tx.textContent = compact(t); svg.append(tx);
+  }
+  const every = Math.max(1, Math.ceil(rows.length / Math.floor((W - padL - padR) / 70)));
+  rows.forEach((r, i) => {
+    if (i % every && i !== rows.length - 1) return;
+    const tx = sv("text", { x: x(i), y: H - 6, "text-anchor": "middle" });
+    tx.textContent = new Date(r.week).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); svg.append(tx);
+  });
+  const pts = rows.map((r, i) => [x(i), y(r.median_ppsqm)]);
+  svg.append(sv("path", { d: `M${pts.map((p) => p.join(",")).join(" L")} L${pts.at(-1)[0]},${y(lo)} L${pts[0][0]},${y(lo)} Z`, fill: "var(--series-1-wash)" }));
+  svg.append(sv("path", { d: "M" + pts.map((p) => p.join(",")).join(" L"), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const [ex, ey] = pts.at(-1);
+  svg.append(sv("circle", { cx: ex, cy: ey, r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
+  const endLab = sv("text", { x: ex + 8, y: ey + 4, class: "val" }); endLab.textContent = compact(rows.at(-1).median_ppsqm); svg.append(endLab);
+  // crosshair
+  const cross = sv("line", { y1: padT, y2: H - axisH, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  const dot = sv("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" });
+  const hit = sv("rect", { x: padL, y: padT, width: W - padL - padR, height: H - padT - axisH, fill: "transparent", tabindex: 0,
+    "aria-label": "Price trend; use arrow keys to step through weeks" });
+  let idx = rows.length - 1;
+  const show = (i, evt) => {
+    idx = i; const [px, py] = pts[i], r = rows[i];
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", py);
+    cross.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
+    const label = "Week of " + new Date(r.week).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    showTipAt(dot, thb(r.median_ppsqm) + " / sqm", label, `${r.n} new listings`);  // beside the point, never over it
+  };
+  const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); };
+  hit.addEventListener("pointermove", (e) => {
+    const b = svg.getBoundingClientRect(), mx = (e.clientX - b.left) * (W / b.width);
+    let best = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[best][0] - mx)) best = i; });
+    show(best, e);
+  });
+  hit.addEventListener("pointerleave", hide); hit.addEventListener("blur", hide);
+  hit.addEventListener("focus", () => show(idx));
+  hit.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") show(Math.max(0, idx - 1)); else if (e.key === "ArrowRight") show(Math.min(rows.length - 1, idx + 1));
+  });
+  svg.append(cross, dot, hit);
+  host.append(svg);
+}
+
+// ── sections ───────────────────────────────────────────────────────────────
+function renderTiles(d) {
+  const t = d.tiles;
+  $("heroLabel").textContent = `Deals ≥${pct(d.min_discount)} below market`;
+  $("tDeals").textContent = t.deals.toLocaleString();
+  const strong = d.deals.filter((x) => x.verdict === "strong_deal").length;
+  $("tDealsSub").textContent = strong ? `${strong} rated strong by AI review` : "open the table below for details";
+  $("tPpsqm").textContent = t.median_ppsqm ? "฿" + compact(t.median_ppsqm) : "–";
+  const dEl = $("tPpsqmDelta");
+  if (t.ppsqm_change != null) {
+    const ch = t.ppsqm_change;
+    dEl.textContent = `${ch >= 0 ? "▲ +" : "▼ "}${(ch * 100).toFixed(1)}% vs previous period, same stations`;
+    dEl.className = "delta " + (ch > 0 ? "up-bad" : ch < 0 ? "down-good" : "");
+  } else { dEl.textContent = "new listings in this period"; dEl.className = "delta"; }
+  $("tListings").textContent = t.listings.toLocaleString();
+  $("tDrops").textContent = t.price_drops.toLocaleString();
+}
+
+function renderDeals(d) {
+  const host = $("dealsTable");
+  $("dealsSub").textContent = `Units priced at least ${pct(d.min_discount)} below estimated market value. Market value is estimated from comparable listings.`;
+  if (!d.deals.length) return host.replaceChildren(el("div", { class: "empty" }, "No deals in this view right now."));
+  const head = [["Project"], ["Price", 1], ["Size", 1], ["฿/sqm", 1], ["Market ฿/sqm", 1], ["Below market", 1], ["Confidence"], ["AI review"]];
+  const rows = d.deals.map((x) => {
+    const proj = el("div", {}, link(x.url, x.project), KIND[x.kind] ? el("span", { class: "kind-tag" }, KIND[x.kind]) : null);
+    const meta = [x.bts && "BTS " + x.bts, x.tenure !== "unknown" && x.tenure].filter(Boolean).join(" · ");
+    const projCell = el("div", {}, proj, meta ? el("div", { class: "muted" }, meta) : null,
+      x.summary ? el("div", { class: "muted" }, x.summary) : null,
+      x.red_flags.length ? el("div", { class: "muted" }, "⚠️ " + x.red_flags.join("; ")) : null);
+    return [projCell, thb(x.price), x.size + " sqm", thb(x.ppsqm), thb(x.market_ppsqm),
+      el("strong", {}, "−" + pct(x.discount)), el("span", {}, x.confidence, el("div", { class: "muted" }, x.method)), statusBadge(x.verdict)];
+  });
+  host.replaceChildren(table(head, rows));
+}
+
+const FEED_ICON = { new: "🆕", price_drop: "📉", alert: "🔔", watch_price_drop: "👀📉", watch_better_deal: "👀⭐", watch_target: "👀🎯" };
+
+// ── watchlist ──────────────────────────────────────────────────────────────
+function renderWatch(d) {
+  const w = d.watchlist || [], host = $("watchTable");
+  $("watchSub").textContent = `${w.length} of ${d.watch_max || 10} used. Price drops and better deals here go straight to LINE.`
+    + (STATIC_MODE ? " Edit the list on your Mac's dashboard." : "");
+  $("watchForm").hidden = STATIC_MODE || w.length >= (d.watch_max || 10);
+  if (!w.length) return host.replaceChildren(el("div", { class: "empty" }, "Nothing on your watchlist yet. Add a building or area below."));
+  const head = ["Name", "Type", "For sale", "Median ฿/sqm", "Best ฿/sqm", "Latest change"].concat(STATIC_MODE ? [] : [""]);
+  const rows = w.map((x) => {
+    x.aliases = x.aliases.filter((a) => !x.label.includes(a));
+    const name = el("td", {}, el("strong", {}, x.label),
+      x.aliases.length ? el("div", { class: "muted" }, "also: " + x.aliases.slice(0, 4).join(", ")) : null,
+      x.max_price_thb || x.target_ppsqm ? el("div", { class: "muted" }, [x.max_price_thb ? "max " + thb(x.max_price_thb) : "", x.target_ppsqm ? "alert at " + thb(x.target_ppsqm) + "/sqm" : ""].filter(Boolean).join(" · ")) : null,
+      x.hint ? el("div", { class: "muted" }, "Did you mean " + x.hint + "?") : null);
+    const ev = x.last_event;
+    const cells = [name, el("td", {}, x.kind === "area" ? "Area" : "Building"),
+      el("td", { class: "num" }, x.listings || "–"), el("td", { class: "num" }, thb(x.median_ppsqm)),
+      el("td", { class: "num" }, thb(x.best_ppsqm)),
+      el("td", {}, ev ? el("span", {}, (FEED_ICON["watch_" + ev.type] || "") + " " + ev.detail, el("div", { class: "muted" }, ago(ev.at))) : el("span", { class: "muted" }, "No changes yet"))];
+    if (!STATIC_MODE) {
+      const b = el("button", { class: "link", type: "button", "aria-label": "Remove " + x.label }, "Remove");
+      b.onclick = async () => { if (!confirm(`Stop watching ${x.label}?`)) return; await post("/api/watch/remove", { id: x.id }); load(); };
+      cells.push(el("td", {}, b));
+    }
+    return el("tr", {}, ...cells);
+  });
+  host.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= 2 && i <= 4 ? "num" : "" }, h)))), el("tbody", {}, ...rows)));
+}
+async function post(url, body) {
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+function renderFeed(d) {
+  const feed = $("feed");
+  if (!d.updates.length) return feed.replaceChildren(el("li", { class: "empty" }, "Nothing new in this period."));
+  feed.replaceChildren(...d.updates.map((u) => el("li", {},
+    el("span", { class: "ico", "aria-hidden": "true" }, FEED_ICON[u.type] || "•"),
+    el("div", { class: "body" }, el("div", {}, link(u.url, u.title)), el("div", { class: "muted" }, u.detail)),
+    el("span", { class: "when" }, ago(u.at)))));
+}
+
+function renderNotifications(d) {
+  const badge = $("badge");
+  badge.textContent = d.unread > 99 ? "99+" : d.unread;
+  badge.classList.toggle("on", d.unread > 0);
+  $("bellBtn").setAttribute("aria-label", `Notifications, ${d.unread} unread`);
+  const list = $("notifList");
+  if (!d.alerts.length) return list.replaceChildren(el("div", { class: "empty" }, "No alerts yet. They appear here when a run finds a deal."));
+  list.replaceChildren(...d.alerts.map((a) => {
+    const v = VERDICT[a.verdict] || VERDICT.null;
+    return el("div", { class: "notif" + (a.read_at ? "" : " unread") },
+      el("div", { class: "row1" }, el("span", { "aria-hidden": "true" }, v.icon), el("strong", {}, link(a.url, a.project_name || a.title)),
+        el("span", { class: "muted" }, ago(a.sent_at))),
+      el("div", {}, `${thb(a.price_thb)} · −${pct(a.discount)} vs market`, KIND[a.kind] ? el("span", { class: "kind-tag" }, KIND[a.kind]) : null),
+      el("div", { style: "margin-top:2px" }, statusBadge(a.verdict),
+        el("span", { class: "muted" }, a.delivered ? "  · sent to LINE" : "  · dashboard only")),
+      a.summary ? el("div", { class: "muted", style: "margin-top:4px" }, a.summary) : null);
+  }));
+}
+
+// ── new-alert notifications (toast + desktop) ──────────────────────────────
+function checkNewAlerts(d) {
+  const maxId = d.alerts.reduce((m, a) => Math.max(m, a.id), 0);
+  const seen = Number(localStorage.getItem("cdf-last-alert") || 0);
+  if (seen && maxId > seen) {
+    const fresh = d.alerts.filter((a) => a.id > seen);
+    const top = fresh[0];
+    const title = fresh.length === 1 ? `New deal: ${top.project_name || top.title}` : `${fresh.length} new condo deals`;
+    const body = `${thb(top.price_thb)} · ${pct(top.discount)} below market`;
+    const toast = $("toast");
+    toast.replaceChildren(el("strong", {}, "🔔 " + title), el("div", { class: "muted" }, body));
+    toast.style.display = "block";
+    setTimeout(() => (toast.style.display = "none"), 10000);
+    if ("Notification" in window && Notification.permission === "granted") {
+      const n = new Notification(title, { body, tag: "condo-deal-" + maxId });
+      n.onclick = () => { window.focus(); openDrawer(); };
+    }
+  }
+  if (maxId) localStorage.setItem("cdf-last-alert", String(maxId));
+}
+function updateDesktopBtn() {
+  const btn = $("desktopBtn"), note = $("desktopNote");
+  if (!("Notification" in window)) { btn.hidden = true; note.textContent = "This browser doesn't support desktop notifications."; return; }
+  const p = Notification.permission;
+  btn.hidden = p !== "default";
+  note.textContent = p === "granted" ? "Desktop notifications are on while this page is open."
+    : p === "denied" ? "Desktop notifications are blocked. Allow them in your browser's site settings." : "";
+}
+
+// ── password lock (online copy) ────────────────────────────────────────────
+// The data files are encrypted (AES-256-GCM). The key is made from your password in this browser;
+// the password itself is never sent anywhere.
+const lock = { meta: null, key: null };
+const b64d = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const b64e = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
+async function deriveKey(pw, meta) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64d(meta.salt), iterations: meta.iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function openBox(box, key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(box.iv) }, key, b64d(box.ct));
+  return new TextDecoder().decode(pt);
+}
+async function savedKey(meta) {
+  const raw = sessionStorage.getItem("cdf-key") || localStorage.getItem("cdf-key");
+  if (!raw) return null;
+  try { const k = await crypto.subtle.importKey("raw", b64d(raw), "AES-GCM", true, ["decrypt"]); await openBox(meta.check, k); return k; }
+  catch { forgetKey(); return null; }
+}
+function forgetKey() { lock.key = null; sessionStorage.removeItem("cdf-key"); localStorage.removeItem("cdf-key"); }
+function showLock(msg = "") { $("root").classList.add("locked"); $("lockErr").textContent = msg; setTimeout(() => $("lockPw").focus(), 50); }
+$("lockForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("lockGo"); btn.disabled = true; $("lockErr").textContent = "Unlocking…";
+  try {
+    const k = await deriveKey($("lockPw").value, lock.meta);
+    await openBox(lock.meta.check, k);
+    lock.key = k;
+    const raw = b64e(await crypto.subtle.exportKey("raw", k));
+    ($("lockRemember").checked ? localStorage : sessionStorage).setItem("cdf-key", raw);
+    $("lockPw").value = ""; $("root").classList.remove("locked"); $("lockErr").textContent = "";
+    load();
+  } catch { $("lockErr").textContent = "Wrong password. Try again."; $("lockPw").select(); }
+  finally { btn.disabled = false; }
+};
+$("lockBtn").onclick = () => { forgetKey(); state.data = null; showLock(); };
+
+// ── load & wire up ─────────────────────────────────────────────────────────
+async function load() {
+  document.body.classList.add("loading");
+  try {
+    let res;
+    let d;
+    if (STATIC_MODE) {
+      const m = await fetch("data/meta.json?t=" + Date.now());
+      lock.meta = m.ok ? await m.json() : { locked: false };
+      if (lock.meta.locked) {
+        $("lockBtn").hidden = false;
+        if (!lock.key) lock.key = await savedKey(lock.meta);
+        if (!lock.key) return showLock();
+      }
+      const hex = (t) => Array.from(new TextEncoder().encode(t)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      res = await fetch(`data/${state.days}_${state.bts ? hex(state.bts) : "all"}_${state.kind || "all"}.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const text = await res.text();
+      if (lock.meta.locked) {
+        try { d = JSON.parse(await openBox(JSON.parse(text), lock.key)); }
+        catch { forgetKey(); return showLock("The password has changed. Enter the new one."); }
+      } else d = JSON.parse(text);
+    } else {
+      const q = new URLSearchParams({ days: state.days, bts: state.bts, kind: state.kind });
+      res = await fetch("/api/summary?" + q);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      d = await res.json();
+    }
+    if (STATIC_MODE) {  // "read" is remembered per browser in the online copy
+      const read = readIds();
+      for (const a of d.alerts) if (read.has(a.id)) a.read_at = a.read_at || "read";
+      d.unread = d.alerts.filter((a) => !a.read_at).length;
+    }
+    state.data = d;
+    const sel = $("fBts"), cur = sel.value;
+    sel.replaceChildren(el("option", { value: "" }, "All Sukhumvit"), ...d.stations.map((s) => el("option", { value: s }, s)));
+    sel.value = d.stations.includes(cur) ? cur : "";
+    render();
+    $("lineNote").hidden = d.line_connected !== false;
+    checkNewAlerts(d);
+    $("updated").textContent = "Updated " + new Date(d.generated_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + (STATIC_MODE ? " · online copy, updated after each run" : " · refreshes every minute");
+  } catch (e) {
+    $("updated").textContent = "Can't reach the finder (" + e.message + "). Is `python main.py dashboard` running?";
+  } finally {
+    document.body.classList.remove("loading");
+  }
+}
+function render() {
+  const d = state.data; if (!d) return;
+  renderTiles(d); barChart($("btsChart"), d.by_bts); lineChart($("trendChart"), d.trend);
+  renderDeals(d); renderFeed(d); renderNotifications(d); renderWatch(d);
+}
+function openDrawer() { $("drawer").classList.add("open"); $("drawerBg").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("closeDrawer").focus(); }
+function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("bellBtn").focus(); }
+
+$("fDays").onchange = (e) => { state.days = e.target.value; load(); };
+$("fBts").onchange = (e) => { state.bts = e.target.value; load(); };
+$("fKind").onchange = (e) => { state.kind = e.target.value; load(); };
+document.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = () => {
+  const k = b.dataset.toggle; state.view[k] = state.view[k] === "chart" ? "table" : "chart";
+  b.textContent = state.view[k] === "chart" ? "Table" : "Chart"; render();
+});
+$("bellBtn").onclick = openDrawer; $("closeDrawer").onclick = closeDrawer; $("drawerBg").onclick = closeDrawer;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeDrawer(); });
+$("toast").onclick = () => { $("toast").style.display = "none"; openDrawer(); };
+$("markRead").onclick = async () => {
+  if (STATIC_MODE) {
+    const read = readIds(); for (const a of (state.data?.alerts || [])) read.add(a.id);
+    try { localStorage.setItem("cdf-read", JSON.stringify([...read])); } catch {}
+  } else await post("/api/alerts/read", {});
+  load();
+};
+$("watchForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target), msg = $("watchMsg"), btn = e.target.querySelector("button");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Adding… (a Thai name may take a few seconds)";
+  try {
+    const r = await post("/api/watch/add", Object.fromEntries(f));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+    msg.className = "msg ok"; msg.textContent = `✓ Watching ${j.label}` + (j.aliases.filter((a) => !j.label.includes(a)).length ? ` (also matches ${j.aliases.filter((a) => !j.label.includes(a)).slice(0, 3).join(", ")})` : "");
+    e.target.reset(); load();
+  } catch (err) { msg.className = "msg err"; msg.textContent = "✗ " + err.message; }
+  finally { btn.disabled = false; }
+};
+$("desktopBtn").onclick = async () => { await Notification.requestPermission(); updateDesktopBtn(); };
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+updateDesktopBtn();
+load();
+setInterval(load, STATIC_MODE ? 10 * 60000 : 60000);
+</script>
+</body>
+</html>
