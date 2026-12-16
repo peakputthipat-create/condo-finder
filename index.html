@@ -201,6 +201,11 @@ button.link:hover { color: var(--delta-bad); background: none; }
     </form>
   </div>
 
+  <div class="card" style="margin-bottom:12px" id="weeklyCard">
+    <div class="card-head"><div><h2>Weekly search</h2><div class="card-sub" id="weeklySub"></div></div></div>
+    <ul class="feed" id="weeklyList"></ul>
+  </div>
+
   <div class="grid2">
     <div class="card">
       <div class="card-head"><div><h2>Median price per sqm by BTS station</h2><div class="card-sub">Normal listings only (auctions and NPA excluded), THB per sqm</div></div>
@@ -501,6 +506,20 @@ function renderWatch(d) {
   });
   host.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= 2 && i <= 4 ? "num" : "" }, h)))), el("tbody", {}, ...rows)));
 }
+function renderWeekly(d) {
+  const w = d.weekly || {}, list = $("weeklyList");
+  if (!w.enabled) { $("weeklySub").textContent = "Turned off in config.yaml (agent.enabled)."; return list.replaceChildren(); }
+  $("weeklySub").textContent = `Claude searches the web for every watchlist place each ${w.day} (or the next time your Mac is on). `
+    + (w.last ? "Last run " + ago(w.last.at) + "." : "It hasn't run yet.");
+  if (!w.last) return list.replaceChildren(el("li", { class: "empty" }, "Results appear here after the first weekly search."));
+  list.replaceChildren(...w.last.results.map((x) => el("li", {},
+    el("span", { class: "ico", "aria-hidden": "true" }, x.status === "ok" ? "🔎" : "⚠️"),
+    el("div", { class: "body" }, el("strong", {}, x.place),
+      el("div", { class: "muted" }, x.status !== "ok" ? x.status
+        : x.best ? `${x.units} units found · cheapest ${thb(x.best.ppsqm)}/sqm (${thb(x.best.price)}, ${x.best.size} sqm)` + (x.typical_ppsqm ? ` · typical ${thb(x.typical_ppsqm)}/sqm` : "")
+        : "Nothing for sale found")),
+    x.best ? link(x.best.url, "Cheapest ↗") : null)));
+}
 async function post(url, body) {
   return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
@@ -650,7 +669,7 @@ async function load() {
 function render() {
   const d = state.data; if (!d) return;
   renderTiles(d); barChart($("btsChart"), d.by_bts); lineChart($("trendChart"), d.trend);
-  renderDeals(d); renderFeed(d); renderNotifications(d); renderWatch(d);
+  renderDeals(d); renderFeed(d); renderNotifications(d); renderWatch(d); renderWeekly(d);
 }
 function openDrawer() { $("drawer").classList.add("open"); $("drawerBg").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("closeDrawer").focus(); }
 function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("bellBtn").focus(); }
