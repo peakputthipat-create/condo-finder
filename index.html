@@ -8,7 +8,7 @@
 <style>
 .viz-root {
   color-scheme: light;
-  --page: #f9f9f9; --surface-1: #ffffff;
+  --page: #f4f6f8; --surface-1: #ffffff; --line: #4f9d2a; --line-wash: #eaf5e3;
   --text-primary: #191919; --text-secondary: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
   --series-1: #257de0; --series-1-wash: rgba(37,125,224,0.10);
@@ -19,7 +19,7 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
-    --page: #0b0b0b; --surface-1: #191919;
+    --page: #0b0b0b; --surface-1: #191919; --line: #6cbf3c; --line-wash: #1f2a18;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
     --series-1: #338ced; --series-1-wash: rgba(51,140,237,0.12);
@@ -57,7 +57,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-vi
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
 .filters label { color: var(--text-secondary); font-size: 13px; display: flex; gap: 6px; align-items: center; }
 .card {
-  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
 }
 .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .card .card-sub { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
@@ -128,7 +128,87 @@ tbody tr:hover { background: var(--hover); }
 .watch-form input[name=name] { width: 220px; } .watch-form input.small { width: 130px; }
 .watch-form .msg { flex-basis: 100%; font-size: 12px; min-height: 1em; }
 .watch-form .msg.err { color: var(--delta-bad); } .watch-form .msg.ok { color: var(--delta-good); }
-#watchTable table { min-width: 680px; }
+/* section nav */
+.nav { position: sticky; top: 0; z-index: 15; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; margin: -4px 0 8px;
+  background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(8px); }
+.nav a { text-decoration: none; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-1); white-space: nowrap; color: var(--text-secondary); transition: color .15s, border-color .15s; }
+.nav a:hover, .nav a.on { color: var(--text-primary); border-color: var(--series-1); }
+section { scroll-margin-top: 56px; }
+.card { transition: box-shadow .2s, transform .2s; }
+.tile:hover { box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+/* focus chip */
+.chip { display: none; align-items: center; gap: 6px; font-size: 13px; padding: 4px 6px 4px 12px; border-radius: 999px;
+  background: var(--series-1-wash); border: 1px solid var(--series-1); }
+.chip.on { display: inline-flex; } .chip button { border: 0; background: none; padding: 0 6px; font-size: 14px; }
+/* watchlist cards */
+.wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.wcard { border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; background: var(--surface-1);
+  transition: border-color .15s, box-shadow .2s, transform .2s; position: relative; }
+.wcard:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.wcard.on { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
+.wcard .wtop { display: flex; align-items: baseline; gap: 8px; }
+.wcard .wname { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcard .wbig { font-size: 22px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.wcard .wrow { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.wcard .wfoot { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.wcard .wfoot .ev { flex: 1; font-size: 12px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcard .wfoot button { font-size: 12px; padding: 3px 8px; }
+.strip svg { display: block; width: 100%; overflow: visible; }
+.strip text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* scatter legend + toolbar */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 12px; height: 12px; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.toolbar input { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; width: min(280px, 100%); }
+th.sort { cursor: pointer; user-select: none; } th.sort:hover { color: var(--text-primary); }
+th.sort .arr { opacity: .35; margin-left: 2px; } th.sort.on .arr { opacity: 1; }
+tr.clickable { cursor: pointer; }
+/* building panel */
+.panel .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.panel .stat { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.panel .stat .k { font-size: 12px; color: var(--text-secondary); } .panel .stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pill { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; }
+.pill.deal { border-color: var(--good); color: var(--delta-good); }
+/* Sukhumvit line */
+.line-svg text { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.line-svg .med { fill: var(--text-primary); font-weight: 700; font-size: 13px; }
+.line-svg .nm { fill: var(--text-secondary); } .line-svg .on .nm { fill: var(--text-primary); font-weight: 700; }
+.line-svg .sub { font-size: 11px; } .line-svg .dl { fill: var(--delta-good); }
+.line-svg .stn { cursor: pointer; outline: none; }
+.line-svg .stn:focus-visible .ring { stroke: var(--series-1); }
+.line-svg .stn:hover .ring { filter: brightness(0.92); }
+.lgrid { display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; gap: 12px; margin-bottom: 12px; align-items: start; }
+.stn-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.stn-dot { width: 36px; height: 36px; border-radius: 50%; background: var(--line); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; flex: none; }
+.stn-head h2 { margin: 0; font-size: 18px; }
+.urow { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+.urow .p { font-weight: 600; font-variant-numeric: tabular-nums; } .urow .y { color: var(--delta-good); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.urow a { color: var(--text-primary); text-decoration: none; font-weight: 500; } .urow a:hover { text-decoration: underline; }
+.chip-g { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--line-wash); color: var(--delta-good); margin-left: 6px; white-space: nowrap; }
+.chip-n { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-secondary); margin-left: 6px; white-space: nowrap; }
+.more { margin-top: 10px; font-size: 13px; }
+.wcard .stnl { font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 900px) { .lgrid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .urow { grid-template-columns: 1fr auto auto; row-gap: 6px; } .urow .btn-check { grid-column: 1 / -1; justify-self: start; } }
+/* checklist */
+.money { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; font-size: 13px; }
+.money div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.money .tot { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 6px; font-weight: 600; }
+.progress { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; margin: 4px 0 2px; }
+.progress span { display: block; height: 100%; background: var(--good); border-radius: 4px; transition: width .3s; }
+.ck-group { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 4px; }
+.ck { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--grid); cursor: pointer; font-size: 13px; line-height: 1.4; }
+.ck input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--good); }
+.ck.done .t { color: var(--text-secondary); text-decoration: line-through; }
+.ck .note { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; text-decoration: none; }
+.ck .note.warn { color: var(--warning-text, var(--text-primary)); }
+.btn-check { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+.yield { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .card, .wcard, .drawer { transition: none !important; } .wcard:hover { transform: none; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .lock-screen { position: fixed; inset: 0; z-index: 50; background: var(--page); display: none; align-items: center; justify-content: center; padding: 24px; }
 .viz-root.locked .lock-screen { display: flex; } .viz-root.locked .wrap { display: none; }
 .lock-box { width: min(380px, 100%); }
@@ -150,7 +230,8 @@ button.link:hover { color: var(--delta-bad); background: none; }
 <div class="wrap">
   <header>
     <div>
-      <h1>Sukhumvit Condo Finder</h1>
+      <h1>🚆 Sukhumvit Line Finder</h1>
+      <div class="sub">Pick a station to see what's cheap around it</div>
       <div class="sub" id="updated">Loading…</div>
       <div class="sub" id="lineNote" hidden>LINE not connected yet. Deals appear under 🔔 Alerts. To connect: <code>main.py setup-line</code></div>
     </div>
@@ -159,6 +240,10 @@ button.link:hover { color: var(--delta-bad); background: none; }
     <button class="bell" id="bellBtn" aria-label="Notifications">🔔 Alerts<span class="badge" id="badge"></span></button>
   </header>
 
+  <nav class="nav" aria-label="Sections">
+    <a href="#sOverview">Overview</a><a href="#sLine">Line map</a><a href="#sWatch">My buildings</a><a href="#sMap">Price map</a>
+    <a href="#sDeals">Deals</a><a href="#sTrends">Trends</a><a href="#sUpdates">Updates</a>
+  </nav>
   <div class="filters" role="group" aria-label="Filters">
     <label>Period
       <select id="fDays">
@@ -179,17 +264,27 @@ button.link:hover { color: var(--delta-bad); background: none; }
         <option value="npa">Bank NPA</option>
       </select>
     </label>
+    <span class="chip" id="focusChip" role="status"><span id="focusName"></span><button id="focusClear" aria-label="Show all buildings">✕</button></span>
   </div>
 
-  <div class="tiles">
+  <section id="sOverview"><div class="tiles">
     <div class="card tile hero"><div class="label" id="heroLabel">Deals below market</div><div class="value" id="tDeals">–</div><div class="delta" id="tDealsSub"></div></div>
     <div class="card tile"><div class="label">Median asking price per sqm, new listings</div><div class="value" id="tPpsqm">–</div><div class="delta" id="tPpsqmDelta"></div></div>
     <div class="card tile"><div class="label">Listings tracked</div><div class="value" id="tListings">–</div><div class="delta">seen in this period</div></div>
     <div class="card tile"><div class="label">Price drops</div><div class="value" id="tDrops">–</div><div class="delta">in this period</div></div>
-  </div>
+  </div></section>
 
-  <div class="card" style="margin-bottom:12px" id="watchCard">
-    <div class="card-head"><div><h2>Watchlist</h2><div class="card-sub" id="watchSub">Buildings and areas you follow. Price drops and better deals here go straight to LINE.</div></div></div>
+  <section id="sLine"><div class="card" style="margin-bottom:12px">
+    <div class="card-head"><div><h2>Price per sqm along the BTS Sukhumvit line</h2>
+      <div class="card-sub">Number = median asking ฿/sqm · circle size = units for sale · dark green ring = deals there · click a station</div></div>
+      <button data-toggle="line">Table</button></div>
+    <div class="chart" id="lineMap"></div>
+  </div></section>
+
+  <div class="lgrid">
+  <div class="card" id="stationCard" aria-live="polite"></div>
+  <section id="sWatch" style="scroll-margin-top:56px"><div class="card" id="watchCard">
+    <div class="card-head"><div><h2>My buildings</h2><div class="card-sub" id="watchSub">Buildings and areas you follow. Price drops and better deals here go straight to LINE.</div></div></div>
     <div class="scroll" id="watchTable"></div>
     <form class="watch-form" id="watchForm" autocomplete="off">
       <label>Building or area (Thai or English)<input name="name" required maxlength="100" placeholder="Life Asoke / ไลฟ์ อโศก"></label>
@@ -199,6 +294,7 @@ button.link:hover { color: var(--delta-bad); background: none; }
       <button type="submit">Add to watchlist</button>
       <div class="msg" id="watchMsg" role="status"></div>
     </form>
+  </div></section>
   </div>
 
   <div class="card" style="margin-bottom:12px" id="weeklyCard">
@@ -206,28 +302,32 @@ button.link:hover { color: var(--delta-bad); background: none; }
     <ul class="feed" id="weeklyList"></ul>
   </div>
 
-  <div class="grid2">
-    <div class="card">
-      <div class="card-head"><div><h2>Median price per sqm by BTS station</h2><div class="card-sub">Normal listings only (auctions and NPA excluded), THB per sqm</div></div>
-        <button data-toggle="bts">Table</button></div>
-      <div class="chart" id="btsChart"></div>
-    </div>
+  <section id="sMap"><div class="card" style="margin-bottom:12px">
+    <div class="card-head"><div><h2>Price map: every unit for sale</h2>
+      <div class="card-sub" id="mapSub">Size vs asking price per sqm. Lower dots are cheaper for their size. Click a dot to open the listing.</div></div>
+      <button data-toggle="map">Table</button></div>
+    <div class="legend" id="mapLegend"></div>
+    <div class="chart" id="mapChart"></div>
+  </div></section>
+
+  <section id="sTrends"><div style="margin-bottom:12px">
     <div class="card">
       <div class="card-head"><div><h2>Asking price per sqm over time</h2><div class="card-sub">Weekly median of newly seen listings, THB per sqm</div></div>
         <button data-toggle="trend">Table</button></div>
       <div class="chart" id="trendChart"></div>
     </div>
-  </div>
+  </div></section>
 
-  <div class="card" style="margin-bottom:12px">
+  <section id="sDeals"><div class="card" style="margin-bottom:12px">
     <div class="card-head"><div><h2>Current deals</h2><div class="card-sub" id="dealsSub">Units priced below estimated market value</div></div></div>
+    <div class="toolbar"><input id="dealSearch" type="search" placeholder="Search building, station…" aria-label="Search deals"></div>
     <div class="scroll" id="dealsTable"></div>
-  </div>
+  </div></section>
 
-  <div class="card">
+  <section id="sUpdates"><div class="card">
     <div class="card-head"><div><h2>Latest updates</h2><div class="card-sub">New listings, price drops, alerts and 👀 watchlist changes</div></div></div>
     <div class="scroll"><ul class="feed" id="feed"></ul></div>
-  </div>
+  </div></section>
 </div>
 
 <div class="lock-screen" id="lockScreen">
@@ -253,6 +353,24 @@ button.link:hover { color: var(--delta-bad); background: none; }
   <div class="muted" id="desktopNote" style="margin-bottom:8px"></div>
   <div class="list" id="notifList"></div>
 </aside>
+<aside class="drawer panel" id="bPanel" aria-label="Building details" aria-hidden="true">
+  <div class="drawer-head"><h2 id="bTitle">Building</h2><button id="bClose" aria-label="Close">✕</button></div>
+  <div class="muted" id="bSub"></div>
+  <div class="stats" id="bStats"></div>
+  <div class="strip" id="bStrip"></div>
+  <div class="list" id="bList" style="margin-top:12px"></div>
+</aside>
+<aside class="drawer panel" id="cPanel" aria-label="Due-diligence checklist" aria-hidden="true">
+  <div class="drawer-head"><h2 id="cTitle">Checklist</h2><button id="cClose" aria-label="Close">✕</button></div>
+  <div class="list">
+    <div class="muted" id="cSub"></div>
+    <div class="money" id="cMoney"></div>
+    <label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cForeign"> I'm buying as a foreigner</label>
+    <div style="margin-top:10px"><strong id="cCount"></strong><div class="progress"><span id="cBar"></span></div></div>
+    <div id="cItems"></div>
+    <p class="muted" style="margin-top:12px">Rules of thumb, not legal or tax advice. Costs use the asking price in place of the Land Office appraised value, so they're an upper bound. Confirm with the Land Office, your bank or a lawyer.</p>
+  </div>
+</aside>
 <div class="tooltip" id="tip" role="status"></div>
 <div class="toast" id="toast" role="alert"></div>
 </div>
@@ -262,7 +380,10 @@ button.link:hover { color: var(--delta-bad); background: none; }
 const STATIC_MODE = true;  // set to true in the online (GitHub Pages) copy
 const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem("cdf-read") || "[]")); } catch { return new Set(); } };
 const $ = (id) => document.getElementById(id);
-const state = { days: "30", bts: "", kind: "", view: { bts: "chart", trend: "chart" }, data: null };
+const state = { days: "30", bts: "", kind: "", view: { line: "chart", trend: "chart", map: "chart" }, data: null, station: null, stationAll: false,
+  focus: null, panel: null, sort: { key: "discount", dir: -1 }, q: "" };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const counted = {};
 const KIND = { listing: "", auction: "LED auction", npa: "Bank NPA" };
 const VERDICT = {
   strong_deal: { label: "Strong deal", color: "var(--good)", icon: "🔥" },
@@ -347,41 +468,6 @@ function table(headers, rows) {
     el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { class: headers[i][1] ? "num" : "" }, c))))));
 }
 
-function barChart(host, rows) {
-  host.replaceChildren();
-  if (!rows.length) return host.append(el("div", { class: "empty" }, "Not enough listings yet. Each station needs at least 2."));
-  if (state.view.bts === "table")
-    return host.append(table([["Station"], ["Median ฿/sqm", 1], ["Listings", 1]],
-      rows.map((r) => [r.bts, thb(r.median_ppsqm), r.n])));
-  const W = host.clientWidth || 500, labelW = 104, valueW = 48, rowH = 30, bar = 18, axisH = 22;
-  const H = rows.length * rowH + axisH;
-  const max = Math.max(...rows.map((r) => r.median_ppsqm));
-  const ticks = niceTicks(0, max, 4);
-  const x = (v) => labelW + (v / ticks[ticks.length - 1]) * (W - labelW - valueW);
-  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
-    "aria-label": "Median price per square metre by BTS station" });
-  for (const t of ticks) {
-    svg.append(sv("line", { x1: x(t), x2: x(t), y1: 0, y2: H - axisH, stroke: t ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
-    const tx = sv("text", { x: x(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = compact(t); svg.append(tx);
-  }
-  rows.forEach((r, i) => {
-    const y = i * rowH + (rowH - bar) / 2, x0 = x(0), x1 = Math.max(x(r.median_ppsqm), x0 + 4), rad = 4;
-    const g = sv("g", { tabindex: 0, role: "listitem", "aria-label": `${r.bts}: ${thb(r.median_ppsqm)} per sqm, ${r.n} listings` });
-    const lab = sv("text", { x: labelW - 8, y: y + bar / 2 + 4, "text-anchor": "end" }); lab.textContent = r.bts;
-    const path = sv("path", { fill: "var(--series-1)",
-      d: `M${x0},${y} H${x1 - rad} Q${x1},${y} ${x1},${y + rad} V${y + bar - rad} Q${x1},${y + bar} ${x1 - rad},${y + bar} H${x0} Z` });
-    const val = sv("text", { x: x1 + 6, y: y + bar / 2 + 4, class: "val" }); val.textContent = compact(r.median_ppsqm);
-    const hit = sv("rect", { x: 0, y: i * rowH, width: W, height: rowH, fill: "transparent" });
-    const on = (e) => { path.setAttribute("opacity", 0.8); (e.clientX ? showTip(e, ...t()) : showTipAt(path, ...t())); };
-    const t = () => [thb(r.median_ppsqm) + " / sqm", r.bts, `${r.n} listings`];
-    const off = () => { path.removeAttribute("opacity"); hideTip(); };
-    g.addEventListener("pointermove", on); g.addEventListener("pointerleave", off);
-    g.addEventListener("focus", on); g.addEventListener("blur", off);
-    g.append(hit, lab, path, val); svg.append(g);
-  });
-  host.append(svg);
-}
-
 function lineChart(host, rows) {
   host.replaceChildren();
   if (!rows.length) return host.append(el("div", { class: "empty" }, "No new listings in this period yet."));
@@ -442,69 +528,454 @@ function lineChart(host, rows) {
 }
 
 // ── sections ───────────────────────────────────────────────────────────────
+function countUp(id, to, fmt = (v) => Math.round(v).toLocaleString()) {
+  const node = $(id), from = counted[id] ?? 0; counted[id] = to;
+  if (to == null) return (node.textContent = "–");
+  if (REDUCED || from === to) return (node.textContent = fmt(to));
+  const t0 = performance.now(), dur = 700;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = fmt(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function renderTiles(d) {
   const t = d.tiles;
   $("heroLabel").textContent = `Deals ≥${pct(d.min_discount)} below market`;
-  $("tDeals").textContent = t.deals.toLocaleString();
+  countUp("tDeals", t.deals);
   const strong = d.deals.filter((x) => x.verdict === "strong_deal").length;
   $("tDealsSub").textContent = strong ? `${strong} rated strong by AI review` : "open the table below for details";
-  $("tPpsqm").textContent = t.median_ppsqm ? "฿" + compact(t.median_ppsqm) : "–";
+  countUp("tPpsqm", t.median_ppsqm || null, (v) => "฿" + compact(v));
   const dEl = $("tPpsqmDelta");
   if (t.ppsqm_change != null) {
     const ch = t.ppsqm_change;
     dEl.textContent = `${ch >= 0 ? "▲ +" : "▼ "}${(ch * 100).toFixed(1)}% vs previous period, same stations`;
     dEl.className = "delta " + (ch > 0 ? "up-bad" : ch < 0 ? "down-good" : "");
   } else { dEl.textContent = "new listings in this period"; dEl.className = "delta"; }
-  $("tListings").textContent = t.listings.toLocaleString();
-  $("tDrops").textContent = t.price_drops.toLocaleString();
+  countUp("tListings", t.listings); countUp("tDrops", t.price_drops);
 }
 
+const pct1 = (x) => (x * 100).toFixed(1) + "%";
+function yieldCell(r) {
+  if (!r || r.gross_yield == null) return el("span", { class: "muted", title: "No rent data for this building yet" }, "–");
+  return el("span", { class: "yield", title: `Rent est. ${thb(r.rent_month)}/month · ${RENT_METHOD[r.method] || r.method}` },
+    pct1(r.gross_yield), el("div", { class: "muted" }, "net " + pct1(r.net_yield)));
+}
+const RENT_METHOD = { project_size: "similar-size rentals here", project: "rentals in this building",
+  reference: "typical rent for the building", area: "rentals near the same BTS" };
+function checkBtn(u) {
+  const n = checkedCount(u), total = checkItems(u).length;
+  const b = el("button", { type: "button", class: "btn-check", "aria-label": `Due-diligence checklist for ${u.project}` },
+    n ? `✓ ${n}/${total}` : "✓ Check");
+  b.onclick = (e) => { e.stopPropagation(); openChecklist(u); };
+  return b;
+}
+const inFocus = (x) => !state.focus || (x.watch || []).includes(state.focus);
+const DEAL_COLS = [["project", "Project"], ["price", "Price", 1], ["size", "Size", 1], ["ppsqm", "฿/sqm", 1],
+  ["market_ppsqm", "Market ฿/sqm", 1], ["discount", "Below market", 1], ["gross", "Rent yield", 1], ["confidence", "Confidence"],
+  ["verdict", "AI review"], ["checked", "Checklist"]];
 function renderDeals(d) {
   const host = $("dealsTable");
-  $("dealsSub").textContent = `Units priced at least ${pct(d.min_discount)} below estimated market value. Market value is estimated from comparable listings.`;
-  if (!d.deals.length) return host.replaceChildren(el("div", { class: "empty" }, "No deals in this view right now."));
-  const head = [["Project"], ["Price", 1], ["Size", 1], ["฿/sqm", 1], ["Market ฿/sqm", 1], ["Below market", 1], ["Confidence"], ["AI review"]];
-  const rows = d.deals.map((x) => {
+  $("dealsSub").textContent = `Units priced at least ${pct(d.min_discount)} below estimated market value. Market value is estimated from comparable listings. Click a column to sort.`;
+  const q = state.q.trim().toLowerCase();
+  d.deals.forEach((x) => { x.gross = x.rent?.gross_yield ?? null; x.checked = checkedCount(x); });
+  let rows = d.deals.filter(inFocus).filter((x) => !q || [x.project, x.title, x.bts].join(" ").toLowerCase().includes(q));
+  const { key, dir } = state.sort;
+  rows = rows.slice().sort((a, b) => {
+    const va = a[key] ?? "", vb = b[key] ?? "";
+    return (typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb))) * dir;
+  });
+  if (!rows.length) return host.replaceChildren(el("div", { class: "empty" },
+    d.deals.length ? "No deals match this search or building." : "No deals in this view right now."));
+  const head = el("tr", {}, ...DEAL_COLS.map(([k, label, num]) => {
+    const on = k === key;
+    const th = el("th", { class: "sort" + (num ? " num" : "") + (on ? " on" : ""), tabindex: 0,
+      "aria-sort": on ? (dir > 0 ? "ascending" : "descending") : "none" }, label,
+      el("span", { class: "arr", "aria-hidden": "true" }, on ? (dir > 0 ? "▲" : "▼") : "↕"));
+    const go = () => { state.sort = { key: k, dir: on ? -dir : (num ? -1 : 1) }; if (k === "discount" && !on) state.sort.dir = -1; renderDeals(d); };
+    th.onclick = go; th.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+    return th;
+  }));
+  const body = rows.map((x) => {
     const proj = el("div", {}, link(x.url, x.project), KIND[x.kind] ? el("span", { class: "kind-tag" }, KIND[x.kind]) : null);
     const meta = [x.bts && "BTS " + x.bts, x.tenure !== "unknown" && x.tenure].filter(Boolean).join(" · ");
     const projCell = el("div", {}, proj, meta ? el("div", { class: "muted" }, meta) : null,
       x.summary ? el("div", { class: "muted" }, x.summary) : null,
       x.red_flags.length ? el("div", { class: "muted" }, "⚠️ " + x.red_flags.join("; ")) : null);
-    return [projCell, thb(x.price), x.size + " sqm", thb(x.ppsqm), thb(x.market_ppsqm),
-      el("strong", {}, "−" + pct(x.discount)), el("span", {}, x.confidence, el("div", { class: "muted" }, x.method)), statusBadge(x.verdict)];
+    const cells = [projCell, thb(x.price), x.size + " sqm", thb(x.ppsqm), thb(x.market_ppsqm),
+      el("strong", {}, "−" + pct(x.discount)), yieldCell(x.rent), el("span", {}, x.confidence, el("div", { class: "muted" }, x.method)),
+      statusBadge(x.verdict), checkBtn(x)];
+    return el("tr", {}, ...cells.map((c, i) => el("td", { class: DEAL_COLS[i][2] ? "num" : "" }, c)));
   });
-  host.replaceChildren(table(head, rows));
+  host.replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)));
+}
+
+// ── Sukhumvit line map ─────────────────────────────────────────────────────
+const LINE = ["Chit Lom", "Phloen Chit", "Nana", "Asok", "Phrom Phong", "Thong Lo", "Ekkamai", "Phra Khanong",
+  "On Nut", "Bang Chak", "Punnawithi", "Udom Suk", "Bang Na", "Bearing"];
+const CORE = ["Nana", "Asok", "Phrom Phong", "Thong Lo", "Ekkamai", "Phra Khanong", "On Nut", "Bang Chak", "Punnawithi", "Udom Suk"];
+const skey = (t) => (t || "").toLowerCase().replace(/^bts\s+/, "").replace(/[^a-z]/g, "");
+const STN = Object.fromEntries(LINE.map((n) => [skey(n), n]));
+Object.assign(STN, { asoke: "Asok", thonglor: "Thong Lo", thonglo: "Thong Lo", ekamai: "Ekkamai", ploenchit: "Phloen Chit",
+  chidlom: "Chit Lom", onut: "On Nut", phromphong: "Phrom Phong", phrakanong: "Phra Khanong", udomsuk: "Udom Suk" });
+const stationOf = (bts) => STN[skey(bts)] || null;
+const median = (a) => { if (!a.length) return null; const v = a.slice().sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+function stationOfEntry(x, units) {
+  if (x.kind === "area" && stationOf(x.label)) return stationOf(x.label);
+  const c = {}; for (const u of units) { const s = stationOf(u.bts); if (s) c[s] = (c[s] || 0) + 1; }
+  return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null;
+}
+function stations(d) {
+  const by = Object.fromEntries(LINE.map((n) => [n, []]));
+  for (const u of d.units || []) { const s = stationOf(u.bts); if (s) by[s].push(u); }
+  const show = LINE.filter((n) => CORE.includes(n) || by[n].length);
+  const bld = {};
+  for (const w of d.watchlist || []) {
+    const s = stationOfEntry(w, (d.units || []).filter((u) => (u.watch || []).includes(w.id)));
+    if (s && skey(w.label) !== skey(s)) (bld[s] = bld[s] || []).push(w);   // an area named after its station needs no label
+  }
+  return show.map((name) => {
+    const us = by[name], normal = us.filter((u) => u.kind === "listing");
+    return { name, units: us, n: us.length, deals: us.filter((u) => u.deal).length,
+      median: median((normal.length ? normal : us).map((u) => u.ppsqm)),
+      yield: median(us.map((u) => u.rent?.gross_yield).filter((v) => v != null)), buildings: bld[name] || [] };
+  });
+}
+const short = (t, n = 16) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+function selectStation(name) { state.station = name; state.stationAll = false; renderLine(state.data); }
+function renderLine(d) {
+  const host = $("lineMap"), st = stations(d);
+  if (!state.station || !st.some((s) => s.name === state.station && s.n))
+    state.station = (st.filter((s) => s.n).sort((a, b) => b.deals - a.deals || b.n - a.n)[0] || st[0] || {}).name || null;
+  host.replaceChildren();
+  if (state.view.line === "table") {
+    host.append(el("div", { class: "scroll" }, table([["Station"], ["Median ฿/sqm", 1], ["For sale", 1], ["Deals", 1], ["Rent yield", 1], ["My buildings"]],
+      st.map((s) => [s.name, thb(s.median), s.n || "–", s.deals || "–", s.yield != null ? pct1(s.yield) : "–", s.buildings.map((b) => b.label).join(", ")]))));
+    return renderStation(d, st);
+  }
+  const W = host.clientWidth || 900, maxN = Math.max(1, ...st.map((s) => s.n));
+  const rad = (s) => s.n ? 9 + 15 * Math.sqrt(s.n / maxN) : 6;
+  const tip = (s) => [s.median ? thb(s.median) + " / sqm" : "No listings", "BTS " + s.name,
+    [s.n && `${s.n} for sale`, s.deals && `${s.deals} deal${s.deals > 1 ? "s" : ""}`, s.yield != null && `rent yield ≈ ${pct1(s.yield)}`].filter(Boolean).join(" · ")];
+  const vertical = W < 640;
+  const H = vertical ? st.length * 58 + 10 : 172;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, class: "line-svg", role: "group", "aria-label": "BTS Sukhumvit line stations" });
+  const pos = (i) => vertical ? [30, 34 + i * 58] : [40 + i * ((W - 80) / Math.max(1, st.length - 1)), 72];
+  const [x0, y0] = pos(0), [x1, y1] = pos(st.length - 1);
+  svg.append(sv("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--line)", "stroke-width": 8, "stroke-linecap": "round" }));
+  st.forEach((s, i) => {
+    const [cx, cy] = pos(i), r = rad(s), on = s.name === state.station;
+    const g = sv("g", { class: "stn" + (on ? " on" : ""), tabindex: 0, role: "button", "aria-pressed": on ? "true" : "false",
+      "aria-label": `${s.name}: ${s.median ? thb(s.median) + " per sqm, " : ""}${s.n} for sale, ${s.deals} deals` });
+    const step = vertical ? 58 : (W - 80) / Math.max(1, st.length - 1);
+    g.append(vertical ? sv("rect", { x: 0, y: cy - 29, width: W, height: 58, fill: "transparent" })
+      : sv("rect", { x: cx - step / 2, y: 0, width: step, height: H, fill: "transparent" }));
+    g.append(sv("circle", { class: "ring", cx, cy, r, fill: on ? "var(--text-primary)" : "var(--surface-1)",
+      stroke: !s.n ? "var(--axis)" : s.deals ? "var(--delta-good)" : "var(--line)", "stroke-width": s.deals ? 6 : s.n ? 4 : 3 }));
+    if (on && s.n) { const t = sv("text", { x: cx, y: cy + 4, "text-anchor": "middle", style: "fill:var(--surface-1);font-weight:700" }); t.textContent = s.n; g.append(t); }
+    const txt = (x, y, str, cls, anchor = "middle") => { const t = sv("text", { x, y, class: cls, "text-anchor": anchor }); t.textContent = str; g.append(t); return t; };
+    const sub = [s.deals ? `${s.deals} deal${s.deals > 1 ? "s" : ""}` : "", s.buildings.map((b) => b.label.split(" (")[0]).join(", ")].filter(Boolean);
+    if (vertical) {
+      txt(64, cy - 4, s.name + (on ? " ▸" : ""), "nm", "start");
+      txt(W - 6, cy - 4, s.median ? compact(s.median) : "–", "med", "end");
+      const t = txt(64, cy + 14, [s.n ? s.n + " for sale" : "nothing for sale", ...sub].join(" · "), "sub" + (s.deals ? " dl" : ""), "start");
+      if (t.getComputedTextLength && t.getComputedTextLength() > W - 70) t.textContent = short(t.textContent, Math.floor((W - 70) / 6));
+    } else {
+      txt(cx, 30, s.median ? compact(s.median) : "–", "med");
+      txt(cx, 116, s.name + (on ? " ▸" : ""), "nm");
+      if (s.deals) txt(cx, 133, `${s.deals} deal${s.deals > 1 ? "s" : ""}`, "sub dl");
+      if (s.buildings.length) txt(cx, s.deals ? 149 : 133, short(s.buildings.map((b) => b.label.split(" (")[0]).join(", "), Math.floor(step / 6.5)), "sub");
+    }
+    const show = (e) => (e.clientX ? showTip(e, ...tip(s)) : showTipAt(g.querySelector(".ring"), ...tip(s)));
+    g.addEventListener("pointermove", show); g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", show); g.addEventListener("blur", hideTip);
+    g.addEventListener("click", () => { hideTip(); selectStation(s.name); });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectStation(s.name); } });
+    svg.append(g);
+  });
+  host.append(svg);
+  renderStation(d, st);
+}
+function renderStation(d, st) {
+  const host = $("stationCard"), s = st.find((x) => x.name === state.station);
+  if (!s) return host.replaceChildren(el("div", { class: "empty" }, "No listings with a BTS station yet."));
+  const initials = s.name.split(" ").map((w) => w[0]).join("").slice(0, 2);
+  const head = el("div", { class: "stn-head" }, el("div", { class: "stn-dot", "aria-hidden": "true" }, initials),
+    el("div", {}, el("h2", {}, s.name), el("div", { class: "muted" },
+      [`${s.n} for sale`, s.median && `median ${thb(s.median)}/sqm`, s.yield != null && `rent yield ≈ ${pct1(s.yield)}`].filter(Boolean).join(" · "))));
+  // cheapest for its size first: deals, then biggest discount vs similar units, then lowest ฿/sqm
+  const list = s.units.slice().sort((a, b) => (b.deal - a.deal) || ((b.discount ?? -9) - (a.discount ?? -9)) || a.ppsqm - b.ppsqm);
+  const shown = state.stationAll ? list : list.slice(0, 6);
+  const rows = shown.map((u) => {
+    const chips = [u.deal && u.discount != null ? el("span", { class: "chip-g" }, `−${pct(u.discount)}`) : null,
+      u.kind === "auction" ? el("span", { class: "chip-n" }, "auction") : u.kind === "npa" ? el("span", { class: "chip-n" }, "NPA") : null];
+    return el("div", { class: "urow" },
+      el("div", {}, link(u.url, u.project), ...chips,
+        el("div", { class: "muted" }, [`${u.size} sqm`, u.bedrooms != null && (u.bedrooms ? u.bedrooms + " bed" : "studio"), u.floor && "Fl " + u.floor,
+          thb(u.ppsqm) + "/sqm"].filter(Boolean).join(" · "))),
+      el("span", { class: "p" }, "฿" + compact(u.price)),
+      el("span", { class: "y", title: "gross rent yield" }, u.rent?.gross_yield != null ? pct1(u.rent.gross_yield) : "–"),
+      checkBtn(u));
+  });
+  const more = list.length > 6 ? (() => { const b = el("button", { type: "button", class: "more" }, state.stationAll ? "Show fewer" : `Show all ${list.length}`);
+    b.onclick = () => { state.stationAll = !state.stationAll; renderStation(d, st); }; return b; })() : null;
+  host.replaceChildren(head, ...(rows.length ? rows : [el("div", { class: "empty" }, "Nothing for sale here in this view.")]), more);
+}
+
+// ── price map (scatter: size × ฿/sqm) ──────────────────────────────────────
+const diamond = (cx, cy, r) => `M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`;
+function renderLegend() {
+  const ic = (shape) => { const s = sv("svg", { viewBox: "0 0 12 12", "aria-hidden": "true" }); s.append(shape); return s; };
+  $("mapLegend").replaceChildren(...[
+    el("span", {}, ic(sv("circle", { cx: 6, cy: 6, r: 4.5, fill: "var(--series-1)" })), "Unit for sale"),
+    el("span", {}, ic(sv("path", { d: diamond(6, 6, 5.5), fill: "var(--good)" })), `Deal ≥${pct(state.data.min_discount)} below similar units`),
+    state.focus ? el("span", {}, ic(sv("circle", { cx: 6, cy: 6, r: 4.5, fill: "var(--axis)", opacity: .35 })), "Other buildings (faded)") : null].filter(Boolean));
+}
+function scatter(host, units) {
+  host.replaceChildren(); renderLegend();
+  const focusName = state.focus ? (state.data.watchlist.find((w) => w.id === state.focus) || {}).label : null;
+  $("mapSub").textContent = (focusName ? `Highlighting ${focusName}. ` : "")
+    + "Size vs asking price per sqm. Lower dots are cheaper for their size. Click a dot to open the listing.";
+  if (!units.length) return host.append(el("div", { class: "empty" }, "No units with size and price in this view yet."));
+  if (state.view.map === "table") {
+    const rows = units.filter(inFocus).slice().sort((a, b) => a.ppsqm - b.ppsqm).slice(0, 200);
+    return host.append(el("div", { class: "scroll" }, table([["Project"], ["Size", 1], ["Price", 1], ["฿/sqm", 1], ["vs similar", 1], [""]],
+      rows.map((u) => [link(u.url, u.project), u.size + " sqm", thb(u.price), thb(u.ppsqm),
+        u.discount != null ? (u.discount >= 0 ? "−" : "+") + pct(Math.abs(u.discount)) : "–", u.deal ? el("span", { class: "pill deal" }, "◆ Deal") : ""]))));
+  }
+  const W = host.clientWidth || 600, H = Math.max(260, Math.min(380, W * 0.55)), L = 52, R = 12, T = 26, B = 34;
+  const sizes = units.map((u) => u.size), pp = units.map((u) => u.ppsqm);
+  const xt = niceTicks(Math.max(0, Math.min(...sizes) - 5), Math.max(...sizes) + 5, W < 500 ? 4 : 6);
+  const yt = niceTicks(Math.min(...pp) * 0.95, Math.max(...pp) * 1.03, 5);
+  const x = (v) => L + (v - xt[0]) / (xt.at(-1) - xt[0]) * (W - L - R);
+  const y = (v) => T + (1 - (v - yt[0]) / (yt.at(-1) - yt[0])) * (H - T - B);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "Price per sqm by unit size" });
+  for (const t of yt) {
+    svg.append(sv("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: "var(--grid)" }));
+    const tx = sv("text", { x: L - 6, y: y(t) + 4, "text-anchor": "end" }); tx.textContent = compact(t); svg.append(tx);
+  }
+  for (const t of xt) { const tx = sv("text", { x: x(t), y: H - 14, "text-anchor": "middle" }); tx.textContent = t; svg.append(tx); }
+  svg.append(sv("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--axis)" }));
+  const xl = sv("text", { x: W - R, y: H - 1, "text-anchor": "end" }); xl.textContent = "size (sqm) →"; svg.append(xl);
+  const yl = sv("text", { x: 4, y: 10 }); yl.textContent = "฿/sqm"; svg.append(yl);
+  // faded first, then normal units, then deals on top
+  const order = units.slice().sort((a, b) => (inFocus(a) - inFocus(b)) || (a.deal - b.deal));
+  for (const u of order) {
+    const cx = x(u.size), cy = y(u.ppsqm), on = inFocus(u);
+    const g = sv("g", { tabindex: on ? 0 : -1, role: "link", class: "pt", style: "cursor:pointer",
+      "aria-label": `${u.project}, ${u.size} sqm, ${thb(u.price)}, ${thb(u.ppsqm)} per sqm${u.deal ? ", deal" : ""}` });
+    const mark = u.deal
+      ? sv("path", { d: diamond(cx, cy, 6.5), fill: on ? "var(--good)" : "var(--axis)", stroke: "var(--surface-1)", "stroke-width": 2 })
+      : sv("circle", { cx, cy, r: 5, fill: on ? "var(--series-1)" : "var(--axis)", stroke: "var(--surface-1)", "stroke-width": 2 });
+    if (!on) mark.setAttribute("opacity", 0.3);
+    const hit = sv("circle", { cx, cy, r: 12, fill: "transparent" });
+    const info = () => [thb(u.ppsqm) + " / sqm", u.project + (u.bts ? " · BTS " + u.bts : ""),
+      `${thb(u.price)} · ${u.size} sqm` + (u.bedrooms != null ? ` · ${u.bedrooms ? u.bedrooms + " bed" : "studio"}` : "")
+      + (u.discount != null ? ` · ${u.discount >= 0 ? "−" : "+"}${pct(Math.abs(u.discount))} vs similar` : "")
+      + (u.rent?.gross_yield != null ? ` · rent yield ${pct1(u.rent.gross_yield)}` : "")];
+    const over = (e) => { mark.setAttribute("transform", `translate(${cx},${cy}) scale(1.5) translate(${-cx},${-cy})`); e.clientX ? showTip(e, ...info()) : showTipAt(mark, ...info()); };
+    const out = () => { mark.removeAttribute("transform"); hideTip(); };
+    const open = () => { const url = safeUrl(u.url); if (url) window.open(url, "_blank", "noopener"); };
+    g.addEventListener("pointermove", over); g.addEventListener("pointerleave", out);
+    g.addEventListener("focus", over); g.addEventListener("blur", out);
+    g.addEventListener("click", open); g.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    g.append(hit, mark); svg.append(g);
+  }
+  host.append(svg);
+}
+
+// ── mini dot strip of ฿/sqm for one building ───────────────────────────────
+function strip(units, { target, height = 46, ticks = false } = {}) {
+  const wrap = el("div", { class: "strip" });
+  if (!units.length) return wrap;
+  const pp = units.map((u) => u.ppsqm).sort((a, b) => a - b), med = pp[Math.floor(pp.length / 2)];
+  let lo = Math.min(pp[0], target || Infinity), hi = Math.max(pp.at(-1), target || 0);
+  const pad = (hi - lo) * 0.08 || hi * 0.05; lo -= pad; hi += pad;
+  const W = 240, H = height + (ticks ? 16 : 14), mid = height / 2;
+  const x = (v) => 6 + (v - lo) / (hi - lo) * (W - 12);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
+  svg.append(sv("line", { x1: 0, x2: W, y1: mid, y2: mid, stroke: "var(--grid)" }));
+  if (target) {
+    svg.append(sv("line", { x1: x(target), x2: x(target), y1: 2, y2: height - 2, stroke: "var(--good)", "stroke-dasharray": "3 3", "stroke-width": 1.5 }));
+  }
+  svg.append(sv("line", { x1: x(med), x2: x(med), y1: 4, y2: height - 4, stroke: "var(--text-secondary)", "stroke-width": 2 }));
+  units.forEach((u, i) => {
+    const cy = mid + ((i % 3) - 1) * Math.min(8, height / 6);
+    svg.append(u.deal ? sv("path", { d: diamond(x(u.ppsqm), cy, 5.5), fill: "var(--good)", stroke: "var(--surface-1)", "stroke-width": 1.5 })
+      : sv("circle", { cx: x(u.ppsqm), cy, r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 1.5, opacity: 0.85 }));
+  });
+  const lab = (v, txt, anchor) => { const t = sv("text", { x: x(v), y: H - 2, "text-anchor": anchor }); t.textContent = txt; svg.append(t); };
+  const xa = x(pp[0]), xb = x(pp.at(-1)), xm = x(med);
+  lab(pp[0], compact(pp[0]), "start");
+  if (xb - xa > 40) lab(pp.at(-1), compact(pp.at(-1)), "end");
+  if (xm - xa > 70 && xb - xm > 70) lab(med, "median " + compact(med), "middle");
+  wrap.append(svg);
+  return wrap;
 }
 
 const FEED_ICON = { new: "🆕", price_drop: "📉", alert: "🔔", watch_price_drop: "👀📉", watch_better_deal: "👀⭐", watch_target: "👀🎯" };
 
 // ── watchlist ──────────────────────────────────────────────────────────────
+function setFocus(id) {
+  state.focus = state.focus === id ? null : id;
+  const w = (state.data.watchlist || []).find((x) => x.id === state.focus);
+  $("focusChip").classList.toggle("on", !!w);
+  $("focusName").textContent = w ? "Focused: " + w.label : "";
+  render();
+}
 function renderWatch(d) {
   const w = d.watchlist || [], host = $("watchTable");
-  $("watchSub").textContent = `${w.length} of ${d.watch_max || 10} used. Price drops and better deals here go straight to LINE.`
+  $("watchSub").textContent = `${w.length} of ${d.watch_max || 10} used. Click a card to show its station and highlight it on the price map and in deals. Price drops go straight to LINE.`
     + (STATIC_MODE ? " Edit the list on your Mac's dashboard." : "");
   $("watchForm").hidden = STATIC_MODE || w.length >= (d.watch_max || 10);
+  if (state.focus && !w.some((x) => x.id === state.focus)) { state.focus = null; $("focusChip").classList.remove("on"); }
   if (!w.length) return host.replaceChildren(el("div", { class: "empty" }, "Nothing on your watchlist yet. Add a building or area below."));
-  const head = ["Name", "Type", "For sale", "Median ฿/sqm", "Best ฿/sqm", "Latest change"].concat(STATIC_MODE ? [] : [""]);
-  const rows = w.map((x) => {
+  const grid = el("div", { class: "wgrid", role: "list" });
+  for (const x of w) {
     x.aliases = x.aliases.filter((a) => !x.label.includes(a));
-    const name = el("td", {}, el("strong", {}, x.label),
-      x.aliases.length ? el("div", { class: "muted" }, "also: " + x.aliases.slice(0, 4).join(", ")) : null,
-      x.max_price_thb || x.target_ppsqm ? el("div", { class: "muted" }, [x.max_price_thb ? "max " + thb(x.max_price_thb) : "", x.target_ppsqm ? "alert at " + thb(x.target_ppsqm) + "/sqm" : ""].filter(Boolean).join(" · ")) : null,
-      x.hint ? el("div", { class: "muted" }, "Did you mean " + x.hint + "?") : null);
-    const ev = x.last_event;
-    const cells = [name, el("td", {}, x.kind === "area" ? "Area" : "Building"),
-      el("td", { class: "num" }, x.listings || "–"), el("td", { class: "num" }, thb(x.median_ppsqm)),
-      el("td", { class: "num" }, thb(x.best_ppsqm)),
-      el("td", {}, ev ? el("span", {}, (FEED_ICON["watch_" + ev.type] || "") + " " + ev.detail, el("div", { class: "muted" }, ago(ev.at))) : el("span", { class: "muted" }, "No changes yet"))];
-    if (!STATIC_MODE) {
-      const b = el("button", { class: "link", type: "button", "aria-label": "Remove " + x.label }, "Remove");
-      b.onclick = async () => { if (!confirm(`Stop watching ${x.label}?`)) return; await post("/api/watch/remove", { id: x.id }); load(); };
-      cells.push(el("td", {}, b));
-    }
-    return el("tr", {}, ...cells);
-  });
-  host.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i >= 2 && i <= 4 ? "num" : "" }, h)))), el("tbody", {}, ...rows)));
+    const units = (d.units || []).filter((u) => (u.watch || []).includes(x.id));
+    const deals = units.filter((u) => u.deal).length;
+    const ev = x.last_event, stn = stationOfEntry(x, units);
+    const card = el("div", { class: "wcard" + (state.focus === x.id ? " on" : ""), role: "listitem", tabindex: 0,
+      "aria-pressed": state.focus === x.id ? "true" : "false", "aria-label": `${x.label}: ${units.length} units. Press to highlight.` },
+      el("div", { class: "wtop" }, el("span", { class: "wname", title: x.label }, x.label),
+        el("span", { class: "pill" }, x.kind === "area" ? "Area" : "Building"),
+        deals ? el("span", { class: "pill deal" }, `◆ ${deals} deal${deals > 1 ? "s" : ""}`) : null),
+      stn ? el("div", { class: "stnl" }, "📍 BTS " + stn) : null,
+      el("div", { class: "wbig" }, x.best_ppsqm ? thb(x.best_ppsqm) : "–",
+        el("span", { class: "muted", style: "font-weight:400;margin-left:6px" }, x.best_ppsqm ? "best ฿/sqm" : "no listings yet")),
+      el("div", { class: "wrow" }, el("span", {}, `${x.listings || 0} for sale`), el("span", {}, x.median_ppsqm ? "median " + thb(x.median_ppsqm) : ""),
+        x.target_ppsqm ? el("span", {}, "🎯 " + thb(x.target_ppsqm)) : null),
+      (() => { const ys = units.map((u) => u.rent?.gross_yield).filter((v) => v != null).sort((a, b) => a - b);
+        return ys.length ? el("div", { class: "wrow" }, el("span", {}, "🏠 rent yield ≈ " + pct1(ys[Math.floor(ys.length / 2)]) + " gross"),
+          el("span", {}, "best " + pct1(ys.at(-1)))) : null; })(),
+      units.length ? strip(units, { target: x.target_ppsqm }) : el("div", { class: "muted", style: "padding:14px 0" }, x.hint ? "Did you mean " + x.hint + "?" : "Waiting for listings in this view."),
+      el("div", { class: "wfoot" },
+        el("span", { class: "ev", title: ev ? ev.detail : "" }, ev ? `${FEED_ICON["watch_" + ev.type] || ""} ${ev.detail} · ${ago(ev.at)}` : "No changes yet"),
+        (() => { const b = el("button", { type: "button", class: "link" }, "Details"); b.onclick = (e) => { e.stopPropagation(); openPanel(x.id); }; return b; })(),
+        STATIC_MODE ? null : (() => {
+          const b = el("button", { class: "link", type: "button", "aria-label": "Remove " + x.label }, "Remove");
+          b.onclick = async (e) => { e.stopPropagation(); if (!confirm(`Stop watching ${x.label}?`)) return; await post("/api/watch/remove", { id: x.id }); load(); };
+          return b;
+        })()));
+    card.onclick = () => { if (stn && state.focus !== x.id) state.station = stn; setFocus(x.id); };
+    card.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === card) { e.preventDefault(); setFocus(x.id); } };
+    grid.append(card);
+  }
+  host.replaceChildren(grid);
+  if (state.panel) fillPanel();
+}
+
+// ── due-diligence checklist ────────────────────────────────────────────────
+const isForeign = () => localStorage.getItem("cdf-foreign") === "1" || !!state.data?.money?.foreign_buyer;
+function localChecks() { try { return JSON.parse(localStorage.getItem("cdf-checks") || "{}"); } catch { return {}; } }
+function doneSet(id) {
+  // dashboard on your Mac: saved in the database. Online copy: saved in this browser, on top of the Mac's ticks.
+  const server = new Set((state.data?.checks || {})[id] || []);
+  if (!STATIC_MODE) return server;
+  const loc = localChecks()[id];
+  return loc ? new Set(loc) : server;
+}
+function checkItems(u) {
+  const kind = u.kind === "auction" || u.kind === "npa" ? u.kind : "listing";
+  return (state.data?.checklist || []).filter((i) => i.when === "all" || i.when === kind || (i.when === "foreign" && isForeign()));
+}
+function checkedCount(u) { const d = doneSet(u.id); return checkItems(u).filter((i) => d.has(i.key)).length; }
+function autoNote(key, u) {
+  const m = state.data.money || {}, r = u.rent || {};
+  switch (key) {
+    case "tenure": return u.tenure && u.tenure !== "unknown" ? [`Listing says ${u.tenure}.`, u.tenure === "leasehold"] : ["Listing doesn't say.", true];
+    case "size": return [`Listing says ${u.size} sqm.`];
+    case "costs": return [`Your half of the 2% transfer fee: about ${thb(u.price * (m.transfer_fee_pct ?? 0.02) * (m.buyer_share ?? 0.5))}.`];
+    case "commonfee": return [`The yield assumes ${thb(m.common_fee_per_sqm ?? 50)}/sqm a month = ${thb((m.common_fee_per_sqm ?? 50) * u.size * 12)} a year.`];
+    case "rentcheck": return r.rent_month ? [`Estimate: ${thb(r.rent_month)}/month from ${RENT_METHOD[r.method] || r.method}.`] : ["No rent data yet for this building.", true];
+  }
+  return null;
+}
+function openChecklist(u) {
+  state.check = u; fillChecklist();
+  const p = $("cPanel"); p.classList.add("open"); p.setAttribute("aria-hidden", "false");
+  $("drawerBg").classList.add("open"); $("cClose").focus();
+}
+function closeChecklist() {
+  state.check = null; const p = $("cPanel"); p.classList.remove("open"); p.setAttribute("aria-hidden", "true");
+  if (!$("drawer").classList.contains("open") && !state.panel) $("drawerBg").classList.remove("open");
+  render();
+}
+function fillChecklist() {
+  const u = state.check; if (!u) return;
+  const m = state.data.money || {}, r = u.rent || {};
+  $("cTitle").textContent = u.project;
+  $("cSub").textContent = [`${u.size} sqm`, thb(u.price), KIND[u.kind], u.bts && "BTS " + u.bts].filter(Boolean).join(" · ");
+  const transfer = u.price * (m.transfer_fee_pct ?? 0.02) * (m.buyer_share ?? 0.5);
+  const row = (k, v, cls) => el("div", cls ? { class: cls } : {}, el("span", {}, k), el("span", {}, v));
+  $("cMoney").replaceChildren(
+    row("Price", thb(u.price)), row("Your share of the transfer fee (≈)", thb(transfer)),
+    row("Cash needed without a loan (≈)", thb(u.price + transfer), "tot"),
+    r.rent_month ? row("Rent estimate", thb(r.rent_month) + "/month") : row("Rent estimate", "no rent data yet"),
+    r.rent_month ? row("Yield, gross · net", `${pct1(r.gross_yield)} · ${pct1(r.net_yield)}`) : null,
+    r.payback_years ? row("Pays back from rent in", `${Math.round(r.payback_years)} years`) : null);
+  $("cForeign").checked = isForeign(); $("cForeign").disabled = !!m.foreign_buyer;
+  const items = checkItems(u), done = doneSet(u.id);
+  const n = items.filter((i) => done.has(i.key)).length;
+  $("cCount").textContent = `${n} of ${items.length} checked`;
+  $("cBar").style.width = (items.length ? (n / items.length) * 100 : 0) + "%";
+  const host = $("cItems"); host.replaceChildren();
+  let group = "";
+  for (const i of items) {
+    if (i.group !== group) { group = i.group; host.append(el("div", { class: "ck-group" }, group)); }
+    const box = el("input", { type: "checkbox" }); box.checked = done.has(i.key);
+    const note = autoNote(i.key, u);
+    const lab = el("label", { class: "ck" + (box.checked ? " done" : "") }, box,
+      el("span", {}, el("span", { class: "t" }, i.text), note ? el("span", { class: "note" + (note[1] ? " warn" : "") }, (note[1] ? "⚠️ " : "ℹ️ ") + note[0]) : null));
+    box.onchange = () => toggleCheck(u, i.key, box.checked);
+    host.append(lab);
+  }
+}
+async function toggleCheck(u, key, done) {
+  const set = doneSet(u.id); done ? set.add(key) : set.delete(key);
+  if (STATIC_MODE) {
+    const all = localChecks(); all[u.id] = [...set];
+    try { localStorage.setItem("cdf-checks", JSON.stringify(all)); } catch {}
+  } else {
+    state.data.checks = state.data.checks || {}; state.data.checks[u.id] = [...set];
+    post("/api/check", { listing_id: u.id, item: key, done });
+  }
+  fillChecklist();
+}
+
+// ── building detail panel ──────────────────────────────────────────────────
+function openPanel(id) {
+  state.panel = id; fillPanel();
+  const p = $("bPanel"); p.classList.add("open"); p.setAttribute("aria-hidden", "false");
+  $("drawerBg").classList.add("open"); $("bClose").focus();
+}
+function closePanel() {
+  state.panel = null; const p = $("bPanel"); p.classList.remove("open"); p.setAttribute("aria-hidden", "true");
+  if (!$("drawer").classList.contains("open") && !state.check) $("drawerBg").classList.remove("open");
+}
+function fillPanel() {
+  const d = state.data, x = (d.watchlist || []).find((w) => w.id === state.panel);
+  if (!x) return closePanel();
+  const units = (d.units || []).filter((u) => (u.watch || []).includes(x.id)).sort((a, b) => a.ppsqm - b.ppsqm);
+  $("bTitle").textContent = x.label;
+  $("bSub").textContent = [x.kind === "area" ? "Area" : "Building", x.aliases.length && "also: " + x.aliases.slice(0, 4).join(", "),
+    x.max_price_thb && "max " + thb(x.max_price_thb), x.target_ppsqm && "alert at " + thb(x.target_ppsqm) + "/sqm"].filter(Boolean).join(" · ");
+  const stat = (k, v) => el("div", { class: "stat" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v));
+  const sizes = units.map((u) => u.size);
+  $("bStats").replaceChildren(stat("For sale", units.length), stat("Deals", units.filter((u) => u.deal).length),
+    stat("Median ฿/sqm", thb(x.median_ppsqm)), stat("Best ฿/sqm", thb(x.best_ppsqm)),
+    stat("Cheapest price", units.length ? thb(Math.min(...units.map((u) => u.price))) : "–"),
+    stat("Sizes", sizes.length ? `${Math.min(...sizes)}–${Math.max(...sizes)} sqm` : "–"));
+  $("bStrip").replaceChildren(units.length ? strip(units, { target: x.target_ppsqm, height: 64 }) : "",
+    units.length ? el("div", { class: "muted" }, "Each dot is a unit (◆ = deal). Grey bar = median" + (x.target_ppsqm ? ", dashed green = your target." : ".")) : "");
+  $("bList").replaceChildren(units.length ? table([["Unit"], ["Price", 1], ["฿/sqm", 1], ["vs similar", 1], ["Yield", 1], [""]],
+    units.map((u) => [el("div", {}, link(u.url, `${u.size} sqm` + (u.bedrooms != null ? ` · ${u.bedrooms ? u.bedrooms + " bed" : "studio"}` : "") + (u.floor ? ` · fl ${u.floor}` : "")),
+        u.project !== x.label ? el("div", { class: "muted" }, u.project) : null, u.deal ? el("span", { class: "pill deal" }, "◆ Deal") : null),
+      thb(u.price), thb(u.ppsqm),
+      u.discount != null ? (u.discount >= 0 ? "−" : "+") + pct(Math.abs(u.discount)) : "–", yieldCell(u.rent), checkBtn(u)]))
+    : el("div", { class: "empty" }, "No listings for this place in the current view. Try a longer period above."));
 }
 function renderWeekly(d) {
   const w = d.weekly || {}, list = $("weeklyList");
@@ -668,8 +1139,9 @@ async function load() {
 }
 function render() {
   const d = state.data; if (!d) return;
-  renderTiles(d); barChart($("btsChart"), d.by_bts); lineChart($("trendChart"), d.trend);
+  renderTiles(d); renderLine(d); lineChart($("trendChart"), d.trend);
   renderDeals(d); renderFeed(d); renderNotifications(d); renderWatch(d); renderWeekly(d);
+  scatter($("mapChart"), d.units || []);
 }
 function openDrawer() { $("drawer").classList.add("open"); $("drawerBg").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("closeDrawer").focus(); }
 function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("bellBtn").focus(); }
@@ -681,8 +1153,21 @@ document.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = () => {
   const k = b.dataset.toggle; state.view[k] = state.view[k] === "chart" ? "table" : "chart";
   b.textContent = state.view[k] === "chart" ? "Table" : "Chart"; render();
 });
-$("bellBtn").onclick = openDrawer; $("closeDrawer").onclick = closeDrawer; $("drawerBg").onclick = closeDrawer;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeDrawer(); });
+$("bellBtn").onclick = openDrawer; $("closeDrawer").onclick = closeDrawer;
+$("drawerBg").onclick = () => { if (state.check) closeChecklist(); if (state.panel) closePanel(); if ($("drawer").classList.contains("open")) closeDrawer(); };
+$("bClose").onclick = closePanel; $("cClose").onclick = closeChecklist;
+$("cForeign").onchange = (e) => { localStorage.setItem("cdf-foreign", e.target.checked ? "1" : "0"); fillChecklist(); };
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (state.check) closeChecklist(); else if (state.panel) closePanel(); else if ($("drawer").classList.contains("open")) closeDrawer();
+});
+$("focusClear").onclick = () => setFocus(state.focus);
+$("dealSearch").oninput = (e) => { state.q = e.target.value; renderDeals(state.data); };
+// highlight the nav pill of the section in view
+const navObs = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+}), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("section[id]").forEach((x) => navObs.observe(x));
 $("toast").onclick = () => { $("toast").style.display = "none"; openDrawer(); };
 $("markRead").onclick = async () => {
   if (STATIC_MODE) {
