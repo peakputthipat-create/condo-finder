@@ -193,6 +193,18 @@ tr.clickable { cursor: pointer; }
 .wcard .stnl { font-size: 12px; color: var(--text-secondary); }
 @media (max-width: 900px) { .lgrid { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .urow { grid-template-columns: 1fr auto auto; row-gap: 6px; } .urow .btn-check { grid-column: 1 / -1; justify-self: start; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* comparisons + health */
+.mkt { font: inherit; text-align: right; border: 0; background: none; padding: 2px 4px; border-radius: 6px; cursor: pointer; color: var(--text-primary); }
+.mkt:hover { background: var(--hover); } .mkt .muted { color: var(--series-1); }
+.cmp-me td { background: var(--line-wash); font-weight: 600; }
+.cmp-off td { color: var(--text-secondary); }
+#vBox > div > span:first-child { white-space: nowrap; margin-right: 12px; }
+#vTable td:nth-child(5) { white-space: nowrap; }
+#vTable td:first-child { min-width: 64px; }
+.hpill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); text-decoration: none; color: var(--text-primary); white-space: nowrap; margin-right: 8px; }
+.hlist { list-style: none; margin: 0; padding: 0; }
+.hlist li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
 /* checklist */
 .money { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; font-size: 13px; }
 .money div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
@@ -236,13 +248,14 @@ button.link:hover { color: var(--delta-bad); background: none; }
       <div class="sub" id="lineNote" hidden>LINE not connected yet. Deals appear under 🔔 Alerts. To connect: <code>main.py setup-line</code></div>
     </div>
     <div class="spacer"></div>
+    <a class="hpill" id="healthPill" href="#sHealth">…</a>
     <button id="lockBtn" hidden aria-label="Lock this dashboard">🔒 Lock</button>
     <button class="bell" id="bellBtn" aria-label="Notifications">🔔 Alerts<span class="badge" id="badge"></span></button>
   </header>
 
   <nav class="nav" aria-label="Sections">
     <a href="#sOverview">Overview</a><a href="#sLine">Line map</a><a href="#sWatch">My buildings</a><a href="#sMap">Price map</a>
-    <a href="#sDeals">Deals</a><a href="#sTrends">Trends</a><a href="#sUpdates">Updates</a>
+    <a href="#sDeals">Deals</a><a href="#sTrends">Trends</a><a href="#sUpdates">Updates</a><a href="#sHealth">Health</a>
   </nav>
   <div class="filters" role="group" aria-label="Filters">
     <label>Period
@@ -328,6 +341,12 @@ button.link:hover { color: var(--delta-bad); background: none; }
     <div class="card-head"><div><h2>Latest updates</h2><div class="card-sub">New listings, price drops, alerts and 👀 watchlist changes</div></div></div>
     <div class="scroll"><ul class="feed" id="feed"></ul></div>
   </div></section>
+
+  <section id="sHealth"><div class="card" style="margin-top:12px">
+    <div class="card-head"><div><h2>System health</h2><div class="card-sub">Runs, failures, backups, and how many units each watched building has to compare with</div></div></div>
+    <ul class="hlist" id="healthList"></ul>
+    <div class="scroll" id="coverage" style="margin-top:10px"></div>
+  </div></section>
 </div>
 
 <div class="lock-screen" id="lockScreen">
@@ -359,6 +378,16 @@ button.link:hover { color: var(--delta-bad); background: none; }
   <div class="stats" id="bStats"></div>
   <div class="strip" id="bStrip"></div>
   <div class="list" id="bList" style="margin-top:12px"></div>
+</aside>
+<aside class="drawer panel" id="vPanel" aria-label="How the market price was worked out" aria-hidden="true">
+  <div class="drawer-head"><h2 id="vTitle">Why this price?</h2><button id="vClose" aria-label="Close">✕</button></div>
+  <div class="list">
+    <div class="muted" id="vSub"></div>
+    <div class="money" id="vBox"></div>
+    <div class="strip" id="vStrip"></div>
+    <div id="vTable" style="margin-top:8px"></div>
+    <p class="muted" style="margin-top:12px">All prices are asking prices. Duplicates (one unit posted by several agents) count once; units not seen for a while, on the market for very long, or far outside the range are left out.</p>
+  </div>
 </aside>
 <aside class="drawer panel" id="cPanel" aria-label="Due-diligence checklist" aria-hidden="true">
   <div class="drawer-head"><h2 id="cTitle">Checklist</h2><button id="cClose" aria-label="Close">✕</button></div>
@@ -603,7 +632,10 @@ function renderDeals(d) {
     const projCell = el("div", {}, proj, meta ? el("div", { class: "muted" }, meta) : null,
       x.summary ? el("div", { class: "muted" }, x.summary) : null,
       x.red_flags.length ? el("div", { class: "muted" }, "⚠️ " + x.red_flags.join("; ")) : null);
-    const cells = [projCell, thb(x.price), x.size + " sqm", thb(x.ppsqm), thb(x.market_ppsqm),
+    const mk = el("button", { type: "button", class: "mkt", title: "See which units this is based on" }, thb(x.market_ppsqm),
+      el("div", { class: "muted" }, (x.method === "reference" ? "reference" : `${x.comps.filter((c) => c.used).length} units`) + " ▸"));
+    mk.onclick = () => openComps(x);
+    const cells = [projCell, thb(x.price), x.size + " sqm", thb(x.ppsqm), mk,
       el("strong", {}, "−" + pct(x.discount)), yieldCell(x.rent), el("span", {}, x.confidence, el("div", { class: "muted" }, x.method)),
       statusBadge(x.verdict), checkBtn(x)];
     return el("tr", {}, ...cells.map((c, i) => el("td", { class: DEAL_COLS[i][2] ? "num" : "" }, c)));
@@ -867,6 +899,48 @@ function renderWatch(d) {
   if (state.panel) fillPanel();
 }
 
+// ── "why this price?" ──────────────────────────────────────────────────────
+function openComps(x) {
+  state.comps = x;
+  $("vTitle").textContent = "Why " + thb(x.market_ppsqm) + "/sqm?";
+  $("vSub").textContent = `${x.project} · ${x.size} sqm · ${thb(x.price)} (${thb(x.ppsqm)}/sqm)`;
+  const row = (k, v, cls) => el("div", cls ? { class: cls } : {}, el("span", {}, k), el("span", {}, v));
+  $("vBox").replaceChildren(
+    row("Market price (median asking)", thb(x.market_ppsqm) + "/sqm"),
+    row("This unit", `${thb(x.ppsqm)}/sqm · ${pct(x.discount)} below`, "tot"),
+    x.likely_sale_ppsqm ? row("Likely sale price (≈7% under asking)", thb(x.likely_sale_ppsqm) + "/sqm") : null,
+    row("Based on", x.basis || x.method), row("Confidence", x.confidence + (x.newest_days != null ? ` · newest seen ${x.newest_days} d ago` : "")));
+  const used = x.comps.filter((c) => c.used);
+  $("vStrip").replaceChildren(used.length ? strip(used.map((c) => ({ ppsqm: c.ppsqm })).concat([{ ppsqm: x.ppsqm, deal: true }]), { target: x.market_ppsqm, height: 54 }) : "",
+    used.length ? el("div", { class: "muted" }, "Dots: comparison units · ◆ this unit · dashed line: market price") : "");
+  const me = el("tr", { class: "cmp-me" }, ...[`${x.size}\u00a0sqm (this unit)`, "–", thb(x.price), thb(x.ppsqm), "", ""].map((c) => el("td", {}, c)));
+  const rows = x.comps.slice().sort((a, b) => b.used - a.used || a.ppsqm - b.ppsqm).map((c) => el("tr", { class: c.used ? "" : "cmp-off" },
+    el("td", {}, link(c.url, `${c.size}\u00a0sqm` + (c.bedrooms != null ? ` · ${c.bedrooms ? c.bedrooms + " bed" : "studio"}` : ""))),
+    el("td", { class: "num" }, c.floor ?? "–"), el("td", { class: "num" }, thb(c.price)), el("td", { class: "num" }, thb(c.ppsqm)),
+    el("td", {}, c.seen_days != null ? c.seen_days + "\u00a0d ago" : "–"),
+    el("td", { class: "muted" }, [c.dupes > 1 ? `posted ${c.dupes}×` : "", c.used ? "" : "not used: " + c.why].filter(Boolean).join(" · "))));
+  $("vTable").replaceChildren(x.comps.length ? el("table", {},
+    el("thead", {}, el("tr", {}, ...["Unit", "Floor", "Price", "฿/sqm", "Seen", ""].map((h, i) => el("th", { class: i && i < 4 ? "num" : "" }, h)))),
+    el("tbody", {}, me, ...rows)) : el("div", { class: "empty" }, "This estimate comes from a reference price, not from units: " + (x.basis || "")));
+  const p = $("vPanel"); p.classList.add("open"); p.setAttribute("aria-hidden", "false"); $("drawerBg").classList.add("open"); $("vClose").focus();
+}
+function closeComps() {
+  state.comps = null; const p = $("vPanel"); p.classList.remove("open"); p.setAttribute("aria-hidden", "true");
+  if (!$("drawer").classList.contains("open") && !state.panel && !state.check) $("drawerBg").classList.remove("open");
+}
+// ── system health ──────────────────────────────────────────────────────────
+function renderHealth(d) {
+  const h = d.health; if (!h) return;
+  const icon = { ok: "✅", warn: "⚠️", bad: "❌" };
+  const nWarn = h.items.filter((i) => i.level !== "ok").length;
+  $("healthPill").textContent = h.level === "ok" ? "✅ All good" : `${icon[h.level]} ${nWarn} to check`;
+  $("healthList").replaceChildren(...h.items.map((i) => el("li", {}, el("span", { "aria-hidden": "true" }, icon[i.level]),
+    el("span", {}, el("span", { class: "sr-only" }, i.level + ": "), i.text))));
+  $("coverage").replaceChildren(h.buildings.length ? table([["Watched building"], ["Units to compare", 1], ["Sizes (sqm)"], ["Reference age"]],
+    h.buildings.map((b) => [b.name, el("span", {}, String(b.units), b.units < 3 ? " ⚠️" : b.units >= 6 ? " ✅" : ""),
+      b.sizes.join(", ") || "–", b.ref_days != null ? b.ref_days + " days" : "–"])) : "");
+}
+
 // ── due-diligence checklist ────────────────────────────────────────────────
 const isForeign = () => localStorage.getItem("cdf-foreign") === "1" || !!state.data?.money?.foreign_buyer;
 function localChecks() { try { return JSON.parse(localStorage.getItem("cdf-checks") || "{}"); } catch { return {}; } }
@@ -974,7 +1048,7 @@ function fillPanel() {
     units.map((u) => [el("div", {}, link(u.url, `${u.size} sqm` + (u.bedrooms != null ? ` · ${u.bedrooms ? u.bedrooms + " bed" : "studio"}` : "") + (u.floor ? ` · fl ${u.floor}` : "")),
         u.project !== x.label ? el("div", { class: "muted" }, u.project) : null, u.deal ? el("span", { class: "pill deal" }, "◆ Deal") : null),
       thb(u.price), thb(u.ppsqm),
-      u.discount != null ? (u.discount >= 0 ? "−" : "+") + pct(Math.abs(u.discount)) : "–", yieldCell(u.rent), checkBtn(u)]))
+      el("span", { title: u.basis || "" }, u.discount != null ? (u.discount >= 0 ? "−" : "+") + pct(Math.abs(u.discount)) : "–"), yieldCell(u.rent), checkBtn(u)]))
     : el("div", { class: "empty" }, "No listings for this place in the current view. Try a longer period above."));
 }
 function renderWeekly(d) {
@@ -1141,7 +1215,7 @@ function render() {
   const d = state.data; if (!d) return;
   renderTiles(d); renderLine(d); lineChart($("trendChart"), d.trend);
   renderDeals(d); renderFeed(d); renderNotifications(d); renderWatch(d); renderWeekly(d);
-  scatter($("mapChart"), d.units || []);
+  scatter($("mapChart"), d.units || []); renderHealth(d);
 }
 function openDrawer() { $("drawer").classList.add("open"); $("drawerBg").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("closeDrawer").focus(); }
 function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("bellBtn").focus(); }
@@ -1154,12 +1228,12 @@ document.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = () => {
   b.textContent = state.view[k] === "chart" ? "Table" : "Chart"; render();
 });
 $("bellBtn").onclick = openDrawer; $("closeDrawer").onclick = closeDrawer;
-$("drawerBg").onclick = () => { if (state.check) closeChecklist(); if (state.panel) closePanel(); if ($("drawer").classList.contains("open")) closeDrawer(); };
-$("bClose").onclick = closePanel; $("cClose").onclick = closeChecklist;
+$("drawerBg").onclick = () => { if (state.comps) closeComps(); if (state.check) closeChecklist(); if (state.panel) closePanel(); if ($("drawer").classList.contains("open")) closeDrawer(); };
+$("bClose").onclick = closePanel; $("cClose").onclick = closeChecklist; $("vClose").onclick = closeComps;
 $("cForeign").onchange = (e) => { localStorage.setItem("cdf-foreign", e.target.checked ? "1" : "0"); fillChecklist(); };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (state.check) closeChecklist(); else if (state.panel) closePanel(); else if ($("drawer").classList.contains("open")) closeDrawer();
+  if (state.comps) closeComps(); else if (state.check) closeChecklist(); else if (state.panel) closePanel(); else if ($("drawer").classList.contains("open")) closeDrawer();
 });
 $("focusClear").onclick = () => setFocus(state.focus);
 $("dealSearch").oninput = (e) => { state.q = e.target.value; renderDeals(state.data); };
